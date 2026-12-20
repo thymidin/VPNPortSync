@@ -27,13 +27,30 @@ jobs:
           name: VPNPortSync
           path: build/VPNPortSync.zip
 
+      - name: Release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::No section for $VERSION in CHANGELOG.md"
+            exit 1
+          fi
+          cat >> notes.md <<'NOTES'
+
+          ### Install
+          Universal app (Intel and Apple Silicon), macOS 13 or later. Unzip, move **VPN Port Sync** to Applications, then right-click it and choose **Open** the first time (the app is not notarized by Apple).
+          NOTES
+          cat notes.md
+
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: VPN Port Sync ${{ github.ref_name }}
           files: build/VPNPortSync.zip
-          body: |
-            Universal app (Intel and Apple Silicon), macOS 13 or later.
-
-            Unzip, move **VPN Port Sync** to Applications, then right-click it and choose **Open** the first time (the app is not notarized by Apple).
+          body_path: notes.md

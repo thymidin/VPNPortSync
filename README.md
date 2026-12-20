@@ -64,7 +64,7 @@ bash scripts/bundle.sh        # needs Xcode command line tools
 open build/VPNPortSync.app
 ```
 
-Every push is built by GitHub Actions; every `v*` tag publishes a release.
+Every push is built by GitHub Actions. Every `v*` tag publishes a release whose notes come from [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
