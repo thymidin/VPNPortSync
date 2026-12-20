@@ -105,3 +105,5 @@
 "Up to date" = "À jour";
 "Version %@ is available" = "La version %@ est disponible";
 "Copy VPN Port" = "Copier le port VPN";
+"VPN Port Sync updated" = "VPN Port Sync mis à jour";
+"Version %@ is installed." = "La version %@ est installée.";

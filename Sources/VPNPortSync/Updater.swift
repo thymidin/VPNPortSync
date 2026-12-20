@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import CryptoKit
+import UserNotifications
 
 /// Self-updater based on GitHub releases: checks the latest release, downloads
 /// VPNPortSync.zip over HTTPS, verifies its SHA-256, swaps the app and relaunches.
@@ -8,6 +9,8 @@ import CryptoKit
 final class Updater: ObservableObject {
     static let repository = "thymidin/VPNPortSync"
     static let autoUpdateKey = "autoUpdate"
+    static let lastVersionKey = "lastRunVersion"
+    static let shared = Updater()
 
     enum State: Equatable {
         case idle
@@ -58,6 +61,7 @@ final class Updater: ObservableObject {
     }
 
     private func start() {
+        announceUpdateIfNeeded()
         // Check shortly after launch, then once a day.
         timer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.backgroundCheck() }
@@ -66,6 +70,20 @@ final class Updater: ObservableObject {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             await backgroundCheck()
         }
+    }
+
+    /// After an update, tells the user which version is now running.
+    private func announceUpdateIfNeeded() {
+        let defaults = UserDefaults.standard
+        let previous = defaults.string(forKey: Self.lastVersionKey)
+        defaults.set(currentVersion, forKey: Self.lastVersionKey)
+        guard let previous, previous != currentVersion,
+              Self.isNewer(currentVersion, than: previous) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "VPN Port Sync updated")
+        content.body = String(localized: "Version \(currentVersion) is installed.")
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "updated", content: content, trigger: nil))
     }
 
     // MARK: - Checking

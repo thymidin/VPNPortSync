@@ -2,6 +2,14 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.3.2] - 2026-12-20
+
+### Fixed
+- The automatic update check now runs at launch. Until now it only started once the menu had been opened.
+
+### Added
+- A notification confirms the new version after an update.
+
 ## [0.3.1] - 2026-12-20
 
 ### Added

@@ -5,7 +5,13 @@ import ServiceManagement
 @main
 struct VPNPortSyncApp: App {
     @StateObject private var engine = SyncEngine()
-    @StateObject private var updater = Updater()
+    @StateObject private var updater = Updater.shared
+
+    init() {
+        // Created at launch, not when the menu is first opened, so the
+        // automatic update check runs even if the menu is never clicked.
+        _ = Updater.shared
+    }
 
     var body: some Scene {
         MenuBarExtra {
