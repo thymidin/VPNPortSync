@@ -22,7 +22,12 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 
 1. Download `VPNPortSync.zip` from the [latest release](../../releases/latest) and unzip it.
 2. Move **VPN Port Sync** to Applications.
-3. The first time, **right-click the app and choose Open**: it is open source and not notarized by Apple, so macOS asks once.
+3. The app is open source and not notarized by Apple, so macOS blocks it the first time. Open it once, then go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. On macOS 15 Sequoia and later, right-click > Open no longer works for this.
+
+   Or, in Terminal:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/VPNPortSync.app
+   ```
 
 ## Set up qBittorrent
 
