@@ -11,7 +11,7 @@ struct VPNPortSyncApp: App {
             MenuContent()
                 .environmentObject(engine)
         } label: {
-            Image(systemName: engine.symbolName)
+            Image(nsImage: statusImage(for: engine))
         }
         .menuBarExtraStyle(.menu)
 
@@ -20,6 +20,28 @@ struct VPNPortSyncApp: App {
                 .environmentObject(engine)
         }
     }
+}
+
+// MARK: - Menu bar icon
+
+/// Colored shield: menu bar images are monochrome templates unless told otherwise.
+@MainActor
+func statusImage(for engine: SyncEngine) -> NSImage {
+    let color: NSColor?
+    switch engine.status {
+    case .ok: color = .systemGreen
+    case .vpnDown, .warning: color = .systemOrange
+    case .error: color = .systemRed
+    case .starting, .paused: color = nil
+    }
+    var config = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+    if let color {
+        config = config.applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+    }
+    guard let base = NSImage(systemSymbolName: engine.symbolName, accessibilityDescription: "VPN Port Sync"),
+          let image = base.withSymbolConfiguration(config) else { return NSImage() }
+    image.isTemplate = (color == nil)
+    return image
 }
 
 // MARK: - Menu
@@ -37,7 +59,7 @@ struct MenuContent: View {
         Divider()
         Button("Sync Now") { Task { await engine.syncNow() } }
             .keyboardShortcut("r")
-        Button(engine.isPaused ? "Resume" : "Pause") { engine.togglePause() }
+        Button(engine.isPaused ? LocalizedStringKey("Resume") : LocalizedStringKey("Pause")) { engine.togglePause() }
         Button("Show Log") { NSWorkspace.shared.open(SyncEngine.logURL) }
         Divider()
         if #available(macOS 14.0, *) {
@@ -55,7 +77,7 @@ struct MenuContent: View {
     }
 
     private var lastSyncText: String {
-        guard let date = engine.lastSync else { return "never" }
+        guard let date = engine.lastSync else { return String(localized: "never") }
         let formatter = DateFormatter()
         formatter.timeStyle = .medium
         formatter.dateStyle = .none
@@ -101,7 +123,7 @@ struct SettingsView: View {
                 TextField("Address", text: $qbURL, prompt: Text("http://127.0.0.1:8080"))
                 TextField("Username", text: $qbUser, prompt: Text("optional"))
                 SecureField("Password", text: $password, prompt: Text("optional"))
-                Text("Leave empty if \"Bypass authentication for clients on localhost\" is enabled in qBittorrent.")
+                Text("Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -152,7 +174,7 @@ struct SettingsView: View {
             }
             loginError = nil
         } catch {
-            loginError = "Could not change login item: \(error.localizedDescription)"
+            loginError = String(localized: "Could not change login item: \(error.localizedDescription)")
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
     }

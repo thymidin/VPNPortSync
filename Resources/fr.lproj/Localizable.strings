@@ -1,0 +1,65 @@
+/* Menu */
+"VPN port: %@" = "Port VPN : %@";
+"qBittorrent port: %@" = "Port qBittorrent : %@";
+"Interface: %@" = "Interface : %@";
+"Last sync: %@" = "Dernière synchro : %@";
+"never" = "jamais";
+"Sync Now" = "Synchroniser maintenant";
+"Resume" = "Reprendre";
+"Pause" = "Mettre en pause";
+"Show Log" = "Afficher le journal";
+"Settings…" = "Réglages…";
+"Quit VPN Port Sync" = "Quitter VPN Port Sync";
+
+/* Status */
+"Starting…" = "Démarrage…";
+"Port synchronized" = "Port synchronisé";
+"Paused" = "En pause";
+"VPN not connected" = "VPN non connecté";
+"No fixed port configured" = "Aucun port fixe configuré";
+"Invalid qBittorrent address" = "Adresse de qBittorrent invalide";
+
+/* Notifications */
+"Forwarded port changed" = "Le port redirigé a changé";
+"qBittorrent now listens on port %lld." = "qBittorrent écoute maintenant sur le port %lld.";
+"VPN disconnected" = "VPN déconnecté";
+"Port synchronization is waiting for the VPN." = "La synchronisation du port attend le retour du VPN.";
+
+/* Errors */
+"No answer from the NAT-PMP gateway" = "Pas de réponse de la passerelle NAT-PMP";
+"Invalid NAT-PMP response" = "Réponse NAT-PMP invalide";
+"NAT-PMP gateway refused the request (code %lld)" = "La passerelle NAT-PMP a refusé la demande (code %lld)";
+"NAT-PMP connection error: %@" = "Erreur de connexion NAT-PMP : %@";
+"qBittorrent unreachable (%@)" = "qBittorrent injoignable (%@)";
+"qBittorrent refused access: enable “Bypass authentication for clients on localhost” or enter your Web UI credentials" = "qBittorrent refuse l’accès : activez « Contourner l’authentification pour les clients sur localhost » ou saisissez vos identifiants de l’interface web";
+"qBittorrent login failed: check the username and password" = "Connexion à qBittorrent refusée : vérifiez l’identifiant et le mot de passe";
+"qBittorrent answered HTTP %lld" = "qBittorrent a répondu HTTP %lld";
+"Unexpected answer from qBittorrent" = "Réponse inattendue de qBittorrent";
+
+/* Settings */
+"VPN" = "VPN";
+"Provider" = "Fournisseur";
+"Proton VPN (NAT-PMP)" = "Proton VPN (NAT-PMP)";
+"Other VPN with NAT-PMP" = "Autre VPN avec NAT-PMP";
+"Fixed port (AirVPN, Windscribe…)" = "Port fixe (AirVPN, Windscribe…)";
+"NAT-PMP gateway" = "Passerelle NAT-PMP";
+"Forwarded port" = "Port redirigé";
+"qBittorrent Web UI" = "Interface web de qBittorrent";
+"Address" = "Adresse";
+"Username" = "Identifiant";
+"Password" = "Mot de passe";
+"optional" = "facultatif";
+"Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent." = "Laissez vide si « Contourner l’authentification pour les clients sur localhost » est activé dans qBittorrent.";
+"Network interface" = "Interface réseau";
+"Bind qBittorrent to" = "Lier qBittorrent à";
+"Automatic (VPN interface)" = "Automatique (interface du VPN)";
+"Fixed name" = "Nom fixe";
+"Don’t change" = "Ne pas modifier";
+"Interface name" = "Nom de l’interface";
+"General" = "Général";
+"Check every %lld s" = "Vérifier toutes les %lld s";
+"Notifications" = "Notifications";
+"Open at login" = "Ouvrir à l’ouverture de session";
+"Saved" = "Enregistré";
+"Save and Sync" = "Enregistrer et synchroniser";
+"Could not change login item: %@" = "Impossible de modifier l’ouverture à la session : %@";

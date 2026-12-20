@@ -10,9 +10,9 @@ enum Provider: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .proton: return "Proton VPN (NAT-PMP)"
-        case .natpmp: return "Other VPN with NAT-PMP"
-        case .staticPort: return "Fixed port (AirVPN, Windscribe…)"
+        case .proton: return String(localized: "Proton VPN (NAT-PMP)")
+        case .natpmp: return String(localized: "Other VPN with NAT-PMP")
+        case .staticPort: return String(localized: "Fixed port (AirVPN, Windscribe…)")
         }
     }
 }
@@ -25,9 +25,9 @@ enum InterfaceMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .auto: return "Automatic (VPN interface)"
-        case .manual: return "Fixed name"
-        case .off: return "Don't change"
+        case .auto: return String(localized: "Automatic (VPN interface)")
+        case .manual: return String(localized: "Fixed name")
+        case .off: return String(localized: "Don’t change")
         }
     }
 }

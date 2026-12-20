@@ -22,10 +22,10 @@ enum NATPMP {
 
         var errorDescription: String? {
             switch self {
-            case .timeout: return "No answer from the NAT-PMP gateway"
-            case .badResponse: return "Invalid NAT-PMP response"
-            case .resultCode(let c): return "NAT-PMP gateway refused the request (code \(c))"
-            case .connection(let m): return "NAT-PMP connection error: \(m)"
+            case .timeout: return String(localized: "No answer from the NAT-PMP gateway")
+            case .badResponse: return String(localized: "Invalid NAT-PMP response")
+            case .resultCode(let c): return String(localized: "NAT-PMP gateway refused the request (code \(c))")
+            case .connection(let m): return String(localized: "NAT-PMP connection error: \(m)")
             }
         }
     }

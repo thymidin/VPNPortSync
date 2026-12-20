@@ -14,10 +14,10 @@ final class SyncEngine: ObservableObject {
 
         var summary: String {
             switch self {
-            case .starting: return "Starting…"
-            case .ok: return "Port synchronized"
-            case .paused: return "Paused"
-            case .vpnDown: return "VPN not connected"
+            case .starting: return String(localized: "Starting…")
+            case .ok: return String(localized: "Port synchronized")
+            case .paused: return String(localized: "Paused")
+            case .vpnDown: return String(localized: "VPN not connected")
             case .warning(let m), .error(let m): return m
             }
         }
@@ -50,10 +50,10 @@ final class SyncEngine: ObservableObject {
 
     var symbolName: String {
         switch status {
-        case .ok: return "checkmark.shield"
+        case .ok: return "checkmark.shield.fill"
         case .starting, .paused: return "shield"
-        case .vpnDown, .warning: return "exclamationmark.shield"
-        case .error: return "xmark.shield"
+        case .vpnDown, .warning: return "exclamationmark.shield.fill"
+        case .error: return "xmark.shield.fill"
         }
     }
 
@@ -129,7 +129,7 @@ final class SyncEngine: ObservableObject {
             }
         } else {
             guard (1...65535).contains(settings.staticPort) else {
-                setStatus(.warning("No fixed port configured"), log: "No fixed port configured in Settings")
+                setStatus(.warning(String(localized: "No fixed port configured")), log: "No fixed port configured in Settings")
                 return
             }
             port = settings.staticPort
@@ -146,7 +146,7 @@ final class SyncEngine: ObservableObject {
         }
 
         guard let qb = makeClient(settings) else {
-            setStatus(.error("Invalid qBittorrent address"), log: "Invalid qBittorrent address: \(settings.qbURL)")
+            setStatus(.error(String(localized: "Invalid qBittorrent address")), log: "Invalid qBittorrent address: \(settings.qbURL)")
             return
         }
         do {
@@ -158,7 +158,7 @@ final class SyncEngine: ObservableObject {
                 log("qBittorrent updated: port \(prefs.listenPort.map { String($0) } ?? "?") → \(port)"
                     + (wantedInterface.map { ", interface \(prefs.networkInterface ?? "?") → \($0)" } ?? ""))
                 if settings.notify, let previousPort, previousPort != port {
-                    notify("Forwarded port changed", "qBittorrent now listens on port \(port).")
+                    notify(String(localized: "Forwarded port changed"), String(localized: "qBittorrent now listens on port \(port)."))
                 }
             }
             clientPort = port
@@ -188,7 +188,7 @@ final class SyncEngine: ObservableObject {
         status = new
         log(message)
         if new == .vpnDown, !wasDown, AppSettings.load().notify, lastSync != nil {
-            notify("VPN disconnected", "Port synchronization is waiting for the VPN.")
+            notify(String(localized: "VPN disconnected"), String(localized: "Port synchronization is waiting for the VPN."))
         }
     }
 

@@ -16,11 +16,11 @@ final class QBittorrentClient {
 
         var errorDescription: String? {
             switch self {
-            case .unreachable(let m): return "qBittorrent unreachable (\(m))"
-            case .forbidden: return "qBittorrent refused access: enable \"Bypass authentication for clients on localhost\" or enter your Web UI credentials"
-            case .loginFailed: return "qBittorrent login failed: check the username and password"
-            case .http(let c): return "qBittorrent answered HTTP \(c)"
-            case .badResponse: return "Unexpected answer from qBittorrent"
+            case .unreachable(let m): return String(localized: "qBittorrent unreachable (\(m))")
+            case .forbidden: return String(localized: "qBittorrent refused access: enable “Bypass authentication for clients on localhost” or enter your Web UI credentials")
+            case .loginFailed: return String(localized: "qBittorrent login failed: check the username and password")
+            case .http(let c): return String(localized: "qBittorrent answered HTTP \(c)")
+            case .badResponse: return String(localized: "Unexpected answer from qBittorrent")
             }
         }
     }
