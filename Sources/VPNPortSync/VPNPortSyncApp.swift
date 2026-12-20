@@ -54,6 +54,14 @@ struct MenuContent: View {
         Divider()
         Button("Sync Now") { Task { await engine.syncNow() } }
             .keyboardShortcut("r")
+        Button("Copy VPN Port") {
+            if let port = engine.vpnPort {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(String(port), forType: .string)
+            }
+        }
+        .keyboardShortcut("c")
+        .disabled(engine.vpnPort == nil)
         Button(engine.isPaused ? LocalizedStringKey("Resume") : LocalizedStringKey("Pause")) { engine.togglePause() }
         Button("Show Log") { NSWorkspace.shared.open(SyncEngine.logURL) }
         Divider()

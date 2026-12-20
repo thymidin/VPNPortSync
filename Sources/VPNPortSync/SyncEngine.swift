@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import UserNotifications
 
 /// Periodically reads the VPN's forwarded port and pushes it to qBittorrent.
@@ -36,6 +37,8 @@ final class SyncEngine: ObservableObject {
     private var syncing = false
     private var lastLogged = ""
     private var natpmpFailures = 0
+    private let pathMonitor = NWPathMonitor()
+    private var pendingNetworkSync: DispatchWorkItem?
 
     static let logURL: URL = {
         let dir = FileManager.default.homeDirectoryForCurrentUser
@@ -65,7 +68,26 @@ final class SyncEngine: ObservableObject {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         }
         reschedule()
+        watchNetwork()
         Task { await syncNow() }
+    }
+
+    /// Syncs about 3 s after any network change (VPN reconnect, wake from
+    /// sleep, new Wi-Fi) instead of waiting for the next cycle.
+    private func watchNetwork() {
+        pathMonitor.pathUpdateHandler = { [weak self] _ in
+            Task { @MainActor [weak self] in self?.networkChanged() }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "vpnportsync.path"))
+    }
+
+    private func networkChanged() {
+        pendingNetworkSync?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in await self?.syncNow() }
+        }
+        pendingNetworkSync = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: item)
     }
 
     /// Call after the settings change.

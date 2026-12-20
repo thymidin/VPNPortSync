@@ -2,6 +2,12 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.3.1] - 2026-12-20
+
+### Added
+- Instant resync after a network change (VPN reconnect, wake from sleep, new Wi-Fi): the new forwarded port reaches the torrent client within about 3 seconds instead of up to 45.
+- "Copy VPN Port" in the menu, handy for checking the port on a port-testing website.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added
