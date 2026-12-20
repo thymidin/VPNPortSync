@@ -5,11 +5,13 @@ import ServiceManagement
 @main
 struct VPNPortSyncApp: App {
     @StateObject private var engine = SyncEngine()
+    @StateObject private var updater = Updater()
 
     var body: some Scene {
         MenuBarExtra {
             MenuContent()
                 .environmentObject(engine)
+                .environmentObject(updater)
         } label: {
             Image(nsImage: statusImage(for: engine))
         }
@@ -18,6 +20,7 @@ struct VPNPortSyncApp: App {
         Settings {
             SettingsView()
                 .environmentObject(engine)
+                .environmentObject(updater)
         }
     }
 }
@@ -39,6 +42,7 @@ func statusImage(for engine: SyncEngine) -> NSImage {
 
 struct MenuContent: View {
     @EnvironmentObject var engine: SyncEngine
+    @EnvironmentObject var updater: Updater
 
     var body: some View {
         Text(engine.status.summary)
@@ -53,6 +57,13 @@ struct MenuContent: View {
         Button(engine.isPaused ? LocalizedStringKey("Resume") : LocalizedStringKey("Pause")) { engine.togglePause() }
         Button("Show Log") { NSWorkspace.shared.open(SyncEngine.logURL) }
         Divider()
+        if case .available(let version) = updater.state {
+            Button("Install Update \(version)…") { Task { await updater.install() } }
+        } else if case .installing(let version) = updater.state {
+            Text("Installing \(version)…")
+        } else {
+            Button("Check for Updates…") { Task { await updater.userCheck() } }
+        }
         if #available(macOS 14.0, *) {
             SettingsLink { Text("Settings…") }
                 .keyboardShortcut(",")
@@ -80,6 +91,8 @@ struct MenuContent: View {
 
 struct SettingsView: View {
     @EnvironmentObject var engine: SyncEngine
+    @EnvironmentObject var updater: Updater
+    @AppStorage(Updater.autoUpdateKey) private var autoUpdate = true
 
     @AppStorage(Keys.provider) private var provider = Provider.proton.rawValue
     @AppStorage(Keys.gateway) private var gateway = "10.2.0.1"
@@ -156,6 +169,19 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Updates") {
+                Toggle("Install updates automatically", isOn: $autoUpdate)
+                LabeledContent("Current version", value: updater.currentVersion)
+                HStack {
+                    Text(updateStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check Now") { Task { await updater.userCheck() } }
+                        .disabled(updater.state == .checking)
+                }
+            }
+
             HStack {
                 Spacer()
                 if saved {
@@ -173,6 +199,17 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    private var updateStatus: String {
+        switch updater.state {
+        case .idle: return String(localized: "Checked daily on GitHub")
+        case .checking: return String(localized: "Checking…")
+        case .upToDate: return String(localized: "Up to date")
+        case .available(let v): return String(localized: "Version \(v) is available")
+        case .installing(let v): return String(localized: "Installing \(v)…")
+        case .failed(let m): return m
+        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {

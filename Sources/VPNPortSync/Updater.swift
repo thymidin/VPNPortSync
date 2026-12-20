@@ -1,0 +1,249 @@
+import Foundation
+import AppKit
+import CryptoKit
+
+/// Self-updater based on GitHub releases: checks the latest release, downloads
+/// VPNPortSync.zip over HTTPS, verifies its SHA-256, swaps the app and relaunches.
+@MainActor
+final class Updater: ObservableObject {
+    static let repository = "thymidin/VPNPortSync"
+    static let autoUpdateKey = "autoUpdate"
+
+    enum State: Equatable {
+        case idle
+        case checking
+        case upToDate
+        case available(String)
+        case installing(String)
+        case failed(String)
+    }
+
+    struct Release {
+        let version: String
+        let zipURL: URL
+        let checksumURL: URL?
+    }
+
+    enum Failure: LocalizedError {
+        case network(String)
+        case noAsset
+        case checksumMismatch
+        case badArchive
+        case notWritable(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .network(let m): return String(localized: "Could not reach GitHub (\(m))")
+            case .noAsset: return String(localized: "The latest release has no VPNPortSync.zip")
+            case .checksumMismatch: return String(localized: "The downloaded update is corrupted (checksum mismatch)")
+            case .badArchive: return String(localized: "The downloaded update could not be opened")
+            case .notWritable(let path): return String(localized: "No permission to replace the app in \(path). Move VPN Port Sync to Applications.")
+            }
+        }
+    }
+
+    @Published private(set) var state: State = .idle
+    private var latest: Release?
+    private var timer: Timer?
+
+    var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+    }
+
+    var autoUpdate: Bool { UserDefaults.standard.bool(forKey: Self.autoUpdateKey) }
+
+    init() {
+        UserDefaults.standard.register(defaults: [Self.autoUpdateKey: true])
+        Task { @MainActor [weak self] in self?.start() }
+    }
+
+    private func start() {
+        // Check shortly after launch, then once a day.
+        timer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.backgroundCheck() }
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            await backgroundCheck()
+        }
+    }
+
+    // MARK: - Checking
+
+    /// Automatic check: installs right away when auto-update is on.
+    func backgroundCheck() async {
+        guard await check(), autoUpdate, case .available = state else { return }
+        await install()
+    }
+
+    /// Check started from the menu or the settings: reports the result in a dialog.
+    func userCheck() async {
+        let ok = await check()
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        switch state {
+        case .available(let version) where ok:
+            alert.messageText = String(localized: "VPN Port Sync \(version) is available")
+            alert.informativeText = String(localized: "You have version \(currentVersion). The app will restart after the update.")
+            alert.addButton(withTitle: String(localized: "Install and Restart"))
+            alert.addButton(withTitle: String(localized: "Later"))
+            if alert.runModal() == .alertFirstButtonReturn {
+                await install()
+            }
+        case .upToDate:
+            alert.messageText = String(localized: "VPN Port Sync is up to date")
+            alert.informativeText = String(localized: "Version \(currentVersion) is the latest.")
+            alert.runModal()
+        case .failed(let message):
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "Update check failed")
+            alert.informativeText = message
+            alert.runModal()
+        default:
+            break
+        }
+    }
+
+    /// Returns false when the check itself failed.
+    @discardableResult
+    private func check() async -> Bool {
+        guard state != .checking else { return false }
+        if case .installing = state { return false }
+        state = .checking
+        do {
+            let release = try await fetchLatestRelease()
+            latest = release
+            state = Self.isNewer(release.version, than: currentVersion) ? .available(release.version) : .upToDate
+            return true
+        } catch {
+            state = .failed(error.localizedDescription)
+            return false
+        }
+    }
+
+    private func fetchLatestRelease() async throws -> Release {
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("VPNPortSync/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 15
+        let data: Data
+        do {
+            (data, _) = try await URLSession.shared.data(for: request)
+        } catch {
+            throw Failure.network(error.localizedDescription)
+        }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tag = json["tag_name"] as? String,
+              let assets = json["assets"] as? [[String: Any]] else {
+            throw Failure.network("invalid response")
+        }
+        func asset(_ name: String) -> URL? {
+            assets.first { $0["name"] as? String == name }
+                .flatMap { $0["browser_download_url"] as? String }
+                .flatMap(URL.init(string:))
+        }
+        guard let zip = asset("VPNPortSync.zip") else { throw Failure.noAsset }
+        let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+        return Release(version: version, zipURL: zip, checksumURL: asset("VPNPortSync.zip.sha256"))
+    }
+
+    /// Numeric comparison of "1.2.3" versions; suffixes such as "-dev" count as older.
+    static func isNewer(_ candidate: String, than current: String) -> Bool {
+        func parts(_ v: String) -> [Int] {
+            let core = v.split(separator: "-").first.map(String.init) ?? v
+            return core.split(separator: ".").map { Int($0) ?? 0 }
+        }
+        let a = parts(candidate), b = parts(current)
+        for i in 0..<max(a.count, b.count) {
+            let x = i < a.count ? a[i] : 0
+            let y = i < b.count ? b[i] : 0
+            if x != y { return x > y }
+        }
+        return current.contains("-") && !candidate.contains("-")
+    }
+
+    // MARK: - Installing
+
+    func install() async {
+        guard let release = latest else { return }
+        state = .installing(release.version)
+        do {
+            let newApp = try await download(release)
+            try relaunch(replacingWith: newApp)
+        } catch {
+            state = .failed(error.localizedDescription)
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "Update failed")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
+    /// Downloads and unpacks the update, returns the new .app in a temporary folder.
+    private func download(_ release: Release) async throws -> URL {
+        let work = FileManager.default.temporaryDirectory
+            .appendingPathComponent("VPNPortSync-update-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let zip = work.appendingPathComponent("VPNPortSync.zip")
+
+        do {
+            let (tmp, _) = try await URLSession.shared.download(from: release.zipURL)
+            try FileManager.default.moveItem(at: tmp, to: zip)
+        } catch {
+            throw Failure.network(error.localizedDescription)
+        }
+
+        if let checksumURL = release.checksumURL {
+            let (data, _) = try await URLSession.shared.data(from: checksumURL)
+            let expected = String(decoding: data, as: UTF8.self)
+                .split(whereSeparator: { $0 == " " || $0 == "\n" }).first.map(String.init)?.lowercased() ?? ""
+            let actual = SHA256.hash(data: try Data(contentsOf: zip))
+                .map { String(format: "%02x", $0) }.joined()
+            guard !expected.isEmpty, expected == actual else { throw Failure.checksumMismatch }
+        }
+
+        let status = await Task.detached { () -> Int32 in
+            let unzip = Process()
+            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            unzip.arguments = ["-x", "-k", zip.path, work.path]
+            do { try unzip.run() } catch { return -1 }
+            unzip.waitUntilExit()
+            return unzip.terminationStatus
+        }.value
+        let app = work.appendingPathComponent("VPNPortSync.app")
+        guard status == 0, FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Info.plist").path) else {
+            throw Failure.badArchive
+        }
+        return app
+    }
+
+    /// Hands over to a small shell script that waits for this process to quit,
+    /// swaps the bundles (restoring the old one on failure) and reopens the app.
+    private func relaunch(replacingWith newApp: URL) throws {
+        let current = Bundle.main.bundleURL
+        let parent = current.deletingLastPathComponent()
+        guard FileManager.default.isWritableFile(atPath: parent.path) else {
+            throw Failure.notWritable(parent.path)
+        }
+
+        let script = """
+        while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+        rm -rf "$2.old"
+        if mv "$2" "$2.old" && mv "$3" "$2"; then
+          rm -rf "$2.old"
+        else
+          [ -e "$2" ] || mv "$2.old" "$2"
+        fi
+        xattr -dr com.apple.quarantine "$2" 2>/dev/null
+        open "$2"
+        """
+        let helper = Process()
+        helper.executableURL = URL(fileURLWithPath: "/bin/sh")
+        helper.arguments = ["-c", script, "vpnportsync-updater",
+                            String(ProcessInfo.processInfo.processIdentifier), current.path, newApp.path]
+        try helper.run()
+        NSApp.terminate(nil)
+    }
+}

@@ -33,4 +33,5 @@ codesign --verify --verbose "$APP"
 lipo -info "$APP/Contents/MacOS/VPNPortSync"
 
 (cd build && ditto -c -k --keepParent VPNPortSync.app VPNPortSync.zip)
+(cd build && shasum -a 256 VPNPortSync.zip > VPNPortSync.zip.sha256 && cat VPNPortSync.zip.sha256)
 echo "Built build/VPNPortSync.zip ($VERSION)"

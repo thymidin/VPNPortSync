@@ -78,3 +78,29 @@
 "Unexpected answer from Transmission" = "Réponse inattendue de Transmission";
 
 "Check that port forwarding is on and that you are connected to a P2P server." = "Vérifiez que la redirection de port est activée et que vous êtes connecté à un serveur P2P.";
+
+/* Updates */
+"Could not reach GitHub (%@)" = "Impossible de joindre GitHub (%@)";
+"The latest release has no VPNPortSync.zip" = "La dernière version ne contient pas de VPNPortSync.zip";
+"The downloaded update is corrupted (checksum mismatch)" = "La mise à jour téléchargée est corrompue (empreinte différente)";
+"The downloaded update could not be opened" = "Impossible d’ouvrir la mise à jour téléchargée";
+"No permission to replace the app in %@. Move VPN Port Sync to Applications." = "Pas l’autorisation de remplacer l’appli dans %@. Placez VPN Port Sync dans Applications.";
+"VPN Port Sync %@ is available" = "VPN Port Sync %@ est disponible";
+"You have version %@. The app will restart after the update." = "Vous avez la version %@. L’appli redémarrera après la mise à jour.";
+"Install and Restart" = "Installer et redémarrer";
+"Later" = "Plus tard";
+"VPN Port Sync is up to date" = "VPN Port Sync est à jour";
+"Version %@ is the latest." = "La version %@ est la plus récente.";
+"Update check failed" = "Échec de la recherche de mises à jour";
+"Update failed" = "Échec de la mise à jour";
+"Install Update %@…" = "Installer la mise à jour %@…";
+"Installing %@…" = "Installation de %@…";
+"Check for Updates…" = "Rechercher des mises à jour…";
+"Updates" = "Mises à jour";
+"Install updates automatically" = "Installer les mises à jour automatiquement";
+"Current version" = "Version actuelle";
+"Check Now" = "Vérifier maintenant";
+"Checked daily on GitHub" = "Vérifié chaque jour sur GitHub";
+"Checking…" = "Vérification…";
+"Up to date" = "À jour";
+"Version %@ is available" = "La version %@ est disponible";

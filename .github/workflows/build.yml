@@ -25,7 +25,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: VPNPortSync
-          path: build/VPNPortSync.zip
+          path: |
+            build/VPNPortSync.zip
+            build/VPNPortSync.zip.sha256
 
       - name: Release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/')
@@ -52,5 +54,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: VPN Port Sync ${{ github.ref_name }}
-          files: build/VPNPortSync.zip
+          files: |
+            build/VPNPortSync.zip
+            build/VPNPortSync.zip.sha256
           body_path: notes.md

@@ -14,6 +14,7 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
 - Notifications when the port changes or the VPN drops
 - Open at login, log file in `~/Library/Logs/VPNPortSync.log`
+- Built-in updates from GitHub releases, automatic or on demand
 - English and French
 - Universal app: Intel and Apple Silicon, macOS 13 Ventura or later
 - No dependencies: NAT-PMP is built in, no `natpmpc` or Homebrew needed
@@ -51,6 +52,15 @@ In Transmission, **Settings > Remote**: tick **Enable remote access** (port `909
 | AirVPN, Windscribe… | Provider: *Fixed port*, enter the port | Create the forwarded port in your account |
 
 Mullvad and IVPN removed port forwarding, so no tool can open a port with them.
+
+## Updates
+
+The app checks the latest GitHub release shortly after launch and then once a day.
+
+- **Install updates automatically** (Settings > Updates, on by default): new versions are downloaded, installed and the app restarts by itself.
+- Turned off: use **Check for Updates…** in the menu, or **Check Now** in the settings, then **Install and Restart**.
+
+Updates are downloaded over HTTPS from this repository's releases and checked against the SHA-256 checksum published with each release. Since the app is not notarized, they are not signed by Apple; build from source if you prefer to review every version. The app must be in a folder you can write to, such as Applications.
 
 ## How it works
 

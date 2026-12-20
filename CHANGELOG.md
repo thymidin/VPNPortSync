@@ -2,6 +2,13 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.3.0] - 2026-12-20
+
+### Added
+- Built-in updates: the app checks GitHub releases shortly after launch and then daily, and can install them by itself (Settings > Updates > Install updates automatically, on by default).
+- "Check for Updates…" in the menu and "Check Now" in the settings, with an Install and Restart dialog.
+- Each update is downloaded over HTTPS and verified against a SHA-256 checksum published with the release before the app is replaced and relaunched.
+
 ## [0.2.2] - 2026-12-20
 
 ### Fixed
