@@ -24,23 +24,14 @@ struct VPNPortSyncApp: App {
 
 // MARK: - Menu bar icon
 
-/// Colored shield: menu bar images are monochrome templates unless told otherwise.
+/// Monochrome shield that follows the menu bar's appearance; the symbol
+/// itself changes with the status (check, exclamation mark, cross).
 @MainActor
 func statusImage(for engine: SyncEngine) -> NSImage {
-    let color: NSColor?
-    switch engine.status {
-    case .ok: color = .systemGreen
-    case .vpnDown, .warning: color = .systemOrange
-    case .error: color = .systemRed
-    case .starting, .paused: color = nil
-    }
-    var config = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
-    if let color {
-        config = config.applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-    }
+    let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
     guard let base = NSImage(systemSymbolName: engine.symbolName, accessibilityDescription: "VPN Port Sync"),
           let image = base.withSymbolConfiguration(config) else { return NSImage() }
-    image.isTemplate = (color == nil)
+    image.isTemplate = true
     return image
 }
 
