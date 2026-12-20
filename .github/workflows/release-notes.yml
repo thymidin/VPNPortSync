@@ -1,0 +1,38 @@
+name: Update release notes
+
+# Rewrites the description of every release from CHANGELOG.md.
+# Run it from the Actions tab ("Run workflow").
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update every release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            version="${tag#v}"
+            awk -v v="$version" '
+              $0 ~ "^## \\[" v "\\]" { found=1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md > notes.md
+            if [ ! -s notes.md ]; then
+              echo "::warning::No CHANGELOG.md section for $tag, left unchanged"
+              continue
+            fi
+            cat >> notes.md <<'NOTES'
+
+          ### Install
+          Universal app (Intel and Apple Silicon), macOS 13 or later. Unzip, move **VPN Port Sync** to Applications, then right-click it and choose **Open** the first time (the app is not notarized by Apple).
+          NOTES
+            gh release edit "$tag" --notes-file notes.md
+            echo "Updated $tag"
+          done
