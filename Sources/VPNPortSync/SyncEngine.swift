@@ -1,0 +1,219 @@
+import Foundation
+import UserNotifications
+
+/// Periodically reads the VPN's forwarded port and pushes it to qBittorrent.
+@MainActor
+final class SyncEngine: ObservableObject {
+    enum Status: Equatable {
+        case starting
+        case ok
+        case paused
+        case vpnDown
+        case warning(String)
+        case error(String)
+
+        var summary: String {
+            switch self {
+            case .starting: return "Starting…"
+            case .ok: return "Port synchronized"
+            case .paused: return "Paused"
+            case .vpnDown: return "VPN not connected"
+            case .warning(let m), .error(let m): return m
+            }
+        }
+    }
+
+    @Published private(set) var status: Status = .starting
+    @Published private(set) var vpnPort: Int?
+    @Published private(set) var clientPort: Int?
+    @Published private(set) var interface: String?
+    @Published private(set) var lastSync: Date?
+    @Published private(set) var isPaused = false
+
+    private var timer: Timer?
+    private var client: QBittorrentClient?
+    private var clientSignature = ""
+    private var syncing = false
+    private var lastLogged = ""
+
+    static let logURL: URL = {
+        let dir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Logs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("VPNPortSync.log")
+    }()
+
+    init() {
+        AppSettings.registerDefaults()
+        Task { @MainActor [weak self] in self?.start() }
+    }
+
+    var symbolName: String {
+        switch status {
+        case .ok: return "checkmark.shield"
+        case .starting, .paused: return "shield"
+        case .vpnDown, .warning: return "exclamationmark.shield"
+        case .error: return "xmark.shield"
+        }
+    }
+
+    // MARK: - Control
+
+    func start() {
+        if AppSettings.load().notify {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        }
+        reschedule()
+        Task { await syncNow() }
+    }
+
+    /// Call after the settings change.
+    func reload() {
+        client = nil
+        clientSignature = ""
+        reschedule()
+        Task { await syncNow() }
+    }
+
+    func togglePause() {
+        isPaused.toggle()
+        if isPaused {
+            status = .paused
+            log("Paused")
+        } else {
+            log("Resumed")
+            Task { await syncNow() }
+        }
+    }
+
+    private func reschedule() {
+        timer?.invalidate()
+        let interval = AppSettings.load().effectiveInterval
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.syncNow() }
+        }
+    }
+
+    // MARK: - Sync
+
+    func syncNow() async {
+        guard !isPaused, !syncing else { return }
+        syncing = true
+        defer { syncing = false }
+
+        let settings = AppSettings.load()
+
+        // 1. Is the VPN up? Look at the interface used to reach the gateway
+        //    (NAT-PMP) or the internet (fixed port).
+        let probe = settings.natpmpGateway ?? "1.1.1.1"
+        let iface = await Task.detached { NetworkInfo.interface(toward: probe) }.value
+        guard let iface, NetworkInfo.isTunnel(iface) else {
+            interface = nil
+            vpnPort = nil
+            setStatus(.vpnDown, log: "VPN not connected (interface: \(iface ?? "none"))")
+            return
+        }
+        interface = iface
+
+        // 2. Forwarded port.
+        let port: Int
+        if let gateway = settings.natpmpGateway {
+            do {
+                _ = try? await NATPMP.map(gateway: gateway, proto: .udp)
+                port = try await NATPMP.map(gateway: gateway, proto: .tcp).publicPort
+            } catch {
+                vpnPort = nil
+                setStatus(.error(error.localizedDescription),
+                          log: "\(error.localizedDescription) — is port forwarding enabled on a P2P server?")
+                return
+            }
+        } else {
+            guard (1...65535).contains(settings.staticPort) else {
+                setStatus(.warning("No fixed port configured"), log: "No fixed port configured in Settings")
+                return
+            }
+            port = settings.staticPort
+        }
+        let previousPort = vpnPort
+        vpnPort = port
+
+        // 3. qBittorrent.
+        let wantedInterface: String?
+        switch settings.interfaceMode {
+        case .auto: wantedInterface = iface
+        case .manual: wantedInterface = settings.interfaceName.isEmpty ? nil : settings.interfaceName
+        case .off: wantedInterface = nil
+        }
+
+        guard let qb = makeClient(settings) else {
+            setStatus(.error("Invalid qBittorrent address"), log: "Invalid qBittorrent address: \(settings.qbURL)")
+            return
+        }
+        do {
+            let prefs = try await qb.preferences()
+            let portDiffers = prefs.listenPort != port
+            let ifaceDiffers = wantedInterface != nil && prefs.networkInterface != wantedInterface
+            if portDiffers || ifaceDiffers {
+                try await qb.apply(port: port, networkInterface: wantedInterface)
+                log("qBittorrent updated: port \(prefs.listenPort.map { String($0) } ?? "?") → \(port)"
+                    + (wantedInterface.map { ", interface \(prefs.networkInterface ?? "?") → \($0)" } ?? ""))
+                if settings.notify, let previousPort, previousPort != port {
+                    notify("Forwarded port changed", "qBittorrent now listens on port \(port).")
+                }
+            }
+            clientPort = port
+            lastSync = Date()
+            setStatus(.ok, log: "OK: port \(port) on \(iface)")
+        } catch {
+            clientPort = nil
+            setStatus(.warning(error.localizedDescription), log: error.localizedDescription)
+        }
+    }
+
+    private func makeClient(_ settings: AppSettings) -> QBittorrentClient? {
+        let signature = settings.qbURL + "|" + settings.qbUser
+        if let client, signature == clientSignature { return client }
+        guard let url = URL(string: settings.qbURL.trimmingCharacters(in: .whitespaces)),
+              url.scheme != nil, url.host != nil else { return nil }
+        let new = QBittorrentClient(baseURL: url, username: settings.qbUser, password: Keychain.readPassword())
+        client = new
+        clientSignature = signature
+        return new
+    }
+
+    // MARK: - Status, log, notifications
+
+    private func setStatus(_ new: Status, log message: String) {
+        let wasDown = status == .vpnDown
+        status = new
+        log(message)
+        if new == .vpnDown, !wasDown, AppSettings.load().notify, lastSync != nil {
+            notify("VPN disconnected", "Port synchronization is waiting for the VPN.")
+        }
+    }
+
+    /// Appends to ~/Library/Logs/VPNPortSync.log, skipping repeated lines.
+    private func log(_ message: String) {
+        guard message != lastLogged else { return }
+        lastLogged = message
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let line = "\(formatter.string(from: Date())) \(message)\n"
+        let url = Self.logURL
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? Data(line.utf8).write(to: url)
+        }
+    }
+
+    private func notify(_ title: String, _ body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
+}
