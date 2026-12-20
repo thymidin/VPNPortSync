@@ -76,3 +76,5 @@
 "Transmission answered HTTP %lld" = "Transmission a répondu HTTP %lld";
 "Transmission error: %@" = "Erreur Transmission : %@";
 "Unexpected answer from Transmission" = "Réponse inattendue de Transmission";
+
+"Check that port forwarding is on and that you are connected to a P2P server." = "Vérifiez que la redirection de port est activée et que vous êtes connecté à un serveur P2P.";

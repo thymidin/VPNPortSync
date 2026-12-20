@@ -30,10 +30,27 @@ enum NATPMP {
         }
     }
 
-    /// Asks the gateway for a mapping. Internal port 0 and suggested public
-    /// port 1 mirror `natpmpc -a 1 0 tcp 60`, which is what Proton expects.
-    static func map(gateway: String, proto: Proto, lifetime: UInt32 = 60,
-                    timeout: TimeInterval = 3) async throws -> Mapping {
+    /// Asks the gateway for a mapping, retrying lost UDP packets with growing
+    /// waits (1, 2 then 4 s) as RFC 6886 recommends.
+    static func map(gateway: String, proto: Proto, lifetime: UInt32 = 60) async throws -> Mapping {
+        var lastError: Error = Failure.timeout
+        for wait in [1.0, 2.0, 4.0] {
+            do {
+                return try await mapOnce(gateway: gateway, proto: proto, lifetime: lifetime, timeout: wait)
+            } catch Failure.timeout {
+                lastError = Failure.timeout
+                continue
+            } catch {
+                throw error
+            }
+        }
+        throw lastError
+    }
+
+    /// One request. Internal port 0 and suggested public port 1 mirror
+    /// `natpmpc -a 1 0 tcp 60`, which is what Proton expects.
+    private static func mapOnce(gateway: String, proto: Proto, lifetime: UInt32,
+                                timeout: TimeInterval) async throws -> Mapping {
         var request = Data([0, proto.rawValue, 0, 0])
         request.append(contentsOf: bigEndian16(0))       // internal port
         request.append(contentsOf: bigEndian16(1))       // suggested public port

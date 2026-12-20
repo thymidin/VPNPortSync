@@ -2,6 +2,13 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.2.2] - 2026-12-20
+
+### Fixed
+- NAT-PMP requests lost on the network no longer show an error: each request is retried (1, 2 then 4 s), and an error is reported only after three failed cycles in a row. The forwarded port stays in place in the meantime.
+- The "P2P server" hint is now translated and only shown when the failures persist.
+- First-launch instructions updated for macOS Sequoia and later (System Settings > Privacy & Security > Open Anyway).
+
 ## [0.2.1] - 2026-12-20
 
 ### Changed

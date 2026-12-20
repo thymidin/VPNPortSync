@@ -35,6 +35,7 @@ final class SyncEngine: ObservableObject {
     private var clientSignature = ""
     private var syncing = false
     private var lastLogged = ""
+    private var natpmpFailures = 0
 
     static let logURL: URL = {
         let dir = FileManager.default.homeDirectoryForCurrentUser
@@ -121,10 +122,19 @@ final class SyncEngine: ObservableObject {
             do {
                 _ = try? await NATPMP.map(gateway: gateway, proto: .udp)
                 port = try await NATPMP.map(gateway: gateway, proto: .tcp).publicPort
+                natpmpFailures = 0
             } catch {
+                natpmpFailures += 1
+                // A lost renewal is harmless: the mapping lasts 60 s and the
+                // next cycle renews it. Only report repeated failures.
+                if natpmpFailures < 3, vpnPort != nil {
+                    log("NAT-PMP renewal failed (\(natpmpFailures)/3), retrying next cycle")
+                    return
+                }
                 vpnPort = nil
-                setStatus(.error(error.localizedDescription),
-                          log: "\(error.localizedDescription) — is port forwarding enabled on a P2P server?")
+                let hint = String(localized: "Check that port forwarding is on and that you are connected to a P2P server.")
+                setStatus(.error(error.localizedDescription + " — " + hint),
+                          log: "\(error.localizedDescription) — \(hint)")
                 return
             }
         } else {
