@@ -38,6 +38,7 @@ enum NATPMP {
         request.append(contentsOf: bigEndian16(0))       // internal port
         request.append(contentsOf: bigEndian16(1))       // suggested public port
         request.append(contentsOf: bigEndian32(lifetime))
+        let payload = request
 
         let queue = DispatchQueue(label: "natpmp")
         let connection = NWConnection(host: NWEndpoint.Host(gateway), port: 5351, using: .udp)
@@ -53,7 +54,7 @@ enum NATPMP {
             connection.stateUpdateHandler = { state in
                 switch state {
                 case .ready:
-                    connection.send(content: request, completion: .contentProcessed { error in
+                    connection.send(content: payload, completion: .contentProcessed { error in
                         if let error { finish(.failure(Failure.connection(error.localizedDescription))) }
                     })
                     connection.receiveMessage { data, _, _, error in
