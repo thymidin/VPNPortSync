@@ -4,9 +4,9 @@ import Security
 /// Stores the qBittorrent Web UI password in the login keychain.
 enum Keychain {
     private static let service = "io.github.thymidin.VPNPortSync"
-    private static let account = "qbittorrent-webui"
 
-    static func readPassword() -> String {
+    static func readPassword(for client: ClientKind) -> String {
+        let account = client.rawValue
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -20,7 +20,8 @@ enum Keychain {
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func savePassword(_ password: String) {
+    static func savePassword(_ password: String, for client: ClientKind) {
+        let account = client.rawValue
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

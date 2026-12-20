@@ -1,6 +1,6 @@
 # VPN Port Sync
 
-A small macOS menu bar app that keeps **qBittorrent's listening port** in sync with the port your **VPN forwards** to you, and binds qBittorrent to the VPN interface so nothing leaks if the VPN drops.
+A small macOS menu bar app that keeps the **listening port of qBittorrent or Transmission** in sync with the port your **VPN forwards** to you, and binds qBittorrent to the VPN interface so nothing leaks if the VPN drops.
 
 Many VPNs (Proton VPN among them) give you a new forwarded port every time you reconnect. Without updating qBittorrent, incoming connections fail and you seed poorly. VPN Port Sync does it for you, every 45 seconds.
 
@@ -10,9 +10,11 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 - **Proton VPN** out of the box (NAT-PMP on `10.2.0.1`)
 - **Any NAT-PMP VPN** with a custom gateway
 - **Fixed-port VPNs** (AirVPN, Windscribe…): enter the port once
+- Works with **qBittorrent** (Web UI) and **Transmission** (remote access)
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
 - Notifications when the port changes or the VPN drops
 - Open at login, log file in `~/Library/Logs/VPNPortSync.log`
+- English and French
 - Universal app: Intel and Apple Silicon, macOS 13 Ventura or later
 - No dependencies: NAT-PMP is built in, no `natpmpc` or Homebrew needed
 
@@ -30,6 +32,10 @@ In qBittorrent, **Preferences > Web UI**:
 - tick **Bypass authentication for clients on localhost** (or enter your Web UI username and password in VPN Port Sync's settings).
 
 Then, in **Preferences > Connection**, untick **Use UPnP / NAT-PMP port forwarding from my router**: with a VPN, the port to open is the VPN's, not your router's.
+
+## Set up Transmission
+
+In Transmission, **Settings > Remote**: tick **Enable remote access** (port `9091`). If you require a password there, enter it in VPN Port Sync's settings. Transmission can't be bound to an interface remotely, so only the port is synchronized.
 
 ## Set up your VPN
 
@@ -62,7 +68,6 @@ Every push is built by GitHub Actions; every `v*` tag publishes a release.
 
 ## Roadmap
 
-- Transmission support
 - Private Internet Access port forwarding API
 
 ## License

@@ -63,3 +63,16 @@
 "Saved" = "Enregistré";
 "Save and Sync" = "Enregistrer et synchroniser";
 "Could not change login item: %@" = "Impossible de modifier l’ouverture à la session : %@";
+
+/* Transmission & clients */
+"Torrent client port: %@" = "Port du client torrent : %@";
+"Invalid torrent client address" = "Adresse du client torrent invalide";
+"%@ now listens on port %lld." = "%1$@ écoute maintenant sur le port %2$lld.";
+"Torrent client" = "Client torrent";
+"Client" = "Client";
+"Enable remote access in Transmission's settings (Remote tab)." = "Activez l’accès à distance dans les réglages de Transmission (onglet Distant).";
+"Transmission unreachable (%@)" = "Transmission injoignable (%@)";
+"Transmission refused access: check the remote access username and password" = "Transmission refuse l’accès : vérifiez l’identifiant et le mot de passe de l’accès à distance";
+"Transmission answered HTTP %lld" = "Transmission a répondu HTTP %lld";
+"Transmission error: %@" = "Erreur Transmission : %@";
+"Unexpected answer from Transmission" = "Réponse inattendue de Transmission";

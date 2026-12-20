@@ -36,8 +36,11 @@ enum Keys {
     static let provider = "provider"
     static let gateway = "gateway"
     static let staticPort = "staticPort"
+    static let client = "client"
     static let qbURL = "qbURL"
     static let qbUser = "qbUser"
+    static let trURL = "trURL"
+    static let trUser = "trUser"
     static let interfaceMode = "interfaceMode"
     static let interfaceName = "interfaceName"
     static let interval = "interval"
@@ -49,8 +52,11 @@ struct AppSettings {
     var provider: Provider
     var gateway: String
     var staticPort: Int
+    var client: ClientKind
     var qbURL: String
     var qbUser: String
+    var trURL: String
+    var trUser: String
     var interfaceMode: InterfaceMode
     var interfaceName: String
     var interval: Int
@@ -61,8 +67,11 @@ struct AppSettings {
             Keys.provider: Provider.proton.rawValue,
             Keys.gateway: "10.2.0.1",
             Keys.staticPort: 0,
+            Keys.client: ClientKind.qbittorrent.rawValue,
             Keys.qbURL: "http://127.0.0.1:8080",
             Keys.qbUser: "",
+            Keys.trURL: "http://127.0.0.1:9091",
+            Keys.trUser: "",
             Keys.interfaceMode: InterfaceMode.auto.rawValue,
             Keys.interfaceName: "",
             Keys.interval: 45,
@@ -76,14 +85,20 @@ struct AppSettings {
             provider: Provider(rawValue: d.string(forKey: Keys.provider) ?? "") ?? .proton,
             gateway: d.string(forKey: Keys.gateway) ?? "10.2.0.1",
             staticPort: d.integer(forKey: Keys.staticPort),
+            client: ClientKind(rawValue: d.string(forKey: Keys.client) ?? "") ?? .qbittorrent,
             qbURL: d.string(forKey: Keys.qbURL) ?? "http://127.0.0.1:8080",
             qbUser: d.string(forKey: Keys.qbUser) ?? "",
+            trURL: d.string(forKey: Keys.trURL) ?? "http://127.0.0.1:9091",
+            trUser: d.string(forKey: Keys.trUser) ?? "",
             interfaceMode: InterfaceMode(rawValue: d.string(forKey: Keys.interfaceMode) ?? "") ?? .auto,
             interfaceName: d.string(forKey: Keys.interfaceName) ?? "",
             interval: d.integer(forKey: Keys.interval),
             notify: d.bool(forKey: Keys.notify)
         )
     }
+
+    var clientURL: String { client == .qbittorrent ? qbURL : trURL }
+    var clientUser: String { client == .qbittorrent ? qbUser : trUser }
 
     /// Gateway used for NAT-PMP, or nil for fixed-port providers.
     var natpmpGateway: String? {

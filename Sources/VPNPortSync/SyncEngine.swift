@@ -31,7 +31,7 @@ final class SyncEngine: ObservableObject {
     @Published private(set) var isPaused = false
 
     private var timer: Timer?
-    private var client: QBittorrentClient?
+    private var client: TorrentClient?
     private var clientSignature = ""
     private var syncing = false
     private var lastLogged = ""
@@ -137,7 +137,7 @@ final class SyncEngine: ObservableObject {
         let previousPort = vpnPort
         vpnPort = port
 
-        // 3. qBittorrent.
+        // 3. Torrent client.
         let wantedInterface: String?
         switch settings.interfaceMode {
         case .auto: wantedInterface = iface
@@ -145,20 +145,21 @@ final class SyncEngine: ObservableObject {
         case .off: wantedInterface = nil
         }
 
-        guard let qb = makeClient(settings) else {
-            setStatus(.error(String(localized: "Invalid qBittorrent address")), log: "Invalid qBittorrent address: \(settings.qbURL)")
+        guard let tc = makeClient(settings) else {
+            setStatus(.error(String(localized: "Invalid torrent client address")), log: "Invalid torrent client address: \(settings.clientURL)")
             return
         }
+        let bindInterface = tc.canBindInterface ? wantedInterface : nil
         do {
-            let prefs = try await qb.preferences()
+            let prefs = try await tc.currentSettings()
             let portDiffers = prefs.listenPort != port
-            let ifaceDiffers = wantedInterface != nil && prefs.networkInterface != wantedInterface
+            let ifaceDiffers = bindInterface != nil && prefs.networkInterface != bindInterface
             if portDiffers || ifaceDiffers {
-                try await qb.apply(port: port, networkInterface: wantedInterface)
-                log("qBittorrent updated: port \(prefs.listenPort.map { String($0) } ?? "?") → \(port)"
-                    + (wantedInterface.map { ", interface \(prefs.networkInterface ?? "?") → \($0)" } ?? ""))
+                try await tc.apply(port: port, networkInterface: bindInterface)
+                log("\(tc.name) updated: port \(prefs.listenPort.map { String($0) } ?? "?") → \(port)"
+                    + (bindInterface.map { ", interface \(prefs.networkInterface ?? "?") → \($0)" } ?? ""))
                 if settings.notify, let previousPort, previousPort != port {
-                    notify(String(localized: "Forwarded port changed"), String(localized: "qBittorrent now listens on port \(port)."))
+                    notify(String(localized: "Forwarded port changed"), String(localized: "\(tc.name) now listens on port \(port)."))
                 }
             }
             clientPort = port
@@ -170,12 +171,19 @@ final class SyncEngine: ObservableObject {
         }
     }
 
-    private func makeClient(_ settings: AppSettings) -> QBittorrentClient? {
-        let signature = settings.qbURL + "|" + settings.qbUser
+    private func makeClient(_ settings: AppSettings) -> TorrentClient? {
+        let signature = settings.client.rawValue + "|" + settings.clientURL + "|" + settings.clientUser
         if let client, signature == clientSignature { return client }
-        guard let url = URL(string: settings.qbURL.trimmingCharacters(in: .whitespaces)),
+        guard let url = URL(string: settings.clientURL.trimmingCharacters(in: .whitespaces)),
               url.scheme != nil, url.host != nil else { return nil }
-        let new = QBittorrentClient(baseURL: url, username: settings.qbUser, password: Keychain.readPassword())
+        let password = Keychain.readPassword(for: settings.client)
+        let new: TorrentClient
+        switch settings.client {
+        case .qbittorrent:
+            new = QBittorrentClient(baseURL: url, username: settings.clientUser, password: password)
+        case .transmission:
+            new = TransmissionClient(baseURL: url, username: settings.clientUser, password: password)
+        }
         client = new
         clientSignature = signature
         return new

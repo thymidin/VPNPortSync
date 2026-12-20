@@ -53,7 +53,7 @@ struct MenuContent: View {
         Text(engine.status.summary)
         Divider()
         Text("VPN port: \(engine.vpnPort.map { String($0) } ?? "—")")
-        Text("qBittorrent port: \(engine.clientPort.map { String($0) } ?? "—")")
+        Text("Torrent client port: \(engine.clientPort.map { String($0) } ?? "—")")
         Text("Interface: \(engine.interface ?? "—")")
         Text("Last sync: \(lastSyncText)")
         Divider()
@@ -93,14 +93,18 @@ struct SettingsView: View {
     @AppStorage(Keys.provider) private var provider = Provider.proton.rawValue
     @AppStorage(Keys.gateway) private var gateway = "10.2.0.1"
     @AppStorage(Keys.staticPort) private var staticPort = 0
+    @AppStorage(Keys.client) private var client = ClientKind.qbittorrent.rawValue
     @AppStorage(Keys.qbURL) private var qbURL = "http://127.0.0.1:8080"
     @AppStorage(Keys.qbUser) private var qbUser = ""
+    @AppStorage(Keys.trURL) private var trURL = "http://127.0.0.1:9091"
+    @AppStorage(Keys.trUser) private var trUser = ""
     @AppStorage(Keys.interfaceMode) private var interfaceMode = InterfaceMode.auto.rawValue
     @AppStorage(Keys.interfaceName) private var interfaceName = ""
     @AppStorage(Keys.interval) private var interval = 45
     @AppStorage(Keys.notify) private var notify = true
 
-    @State private var password = Keychain.readPassword()
+    @State private var qbPassword = Keychain.readPassword(for: .qbittorrent)
+    @State private var trPassword = Keychain.readPassword(for: .transmission)
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var saved = false
@@ -119,21 +123,35 @@ struct SettingsView: View {
                 }
             }
 
-            Section("qBittorrent Web UI") {
-                TextField("Address", text: $qbURL, prompt: Text("http://127.0.0.1:8080"))
-                TextField("Username", text: $qbUser, prompt: Text("optional"))
-                SecureField("Password", text: $password, prompt: Text("optional"))
-                Text("Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Section("Torrent client") {
+                Picker("Client", selection: $client) {
+                    ForEach(ClientKind.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                if client == ClientKind.transmission.rawValue {
+                    TextField("Address", text: $trURL, prompt: Text("http://127.0.0.1:9091"))
+                    TextField("Username", text: $trUser, prompt: Text("optional"))
+                    SecureField("Password", text: $trPassword, prompt: Text("optional"))
+                    Text("Enable remote access in Transmission's settings (Remote tab).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    TextField("Address", text: $qbURL, prompt: Text("http://127.0.0.1:8080"))
+                    TextField("Username", text: $qbUser, prompt: Text("optional"))
+                    SecureField("Password", text: $qbPassword, prompt: Text("optional"))
+                    Text("Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
-            Section("Network interface") {
-                Picker("Bind qBittorrent to", selection: $interfaceMode) {
-                    ForEach(InterfaceMode.allCases) { Text($0.label).tag($0.rawValue) }
-                }
-                if interfaceMode == InterfaceMode.manual.rawValue {
-                    TextField("Interface name", text: $interfaceName, prompt: Text("utun4"))
+            if client == ClientKind.qbittorrent.rawValue {
+                Section("Network interface") {
+                    Picker("Bind qBittorrent to", selection: $interfaceMode) {
+                        ForEach(InterfaceMode.allCases) { Text($0.label).tag($0.rawValue) }
+                    }
+                    if interfaceMode == InterfaceMode.manual.rawValue {
+                        TextField("Interface name", text: $interfaceName, prompt: Text("utun4"))
+                    }
                 }
             }
 
@@ -153,7 +171,8 @@ struct SettingsView: View {
                     Text("Saved").foregroundStyle(.secondary)
                 }
                 Button("Save and Sync") {
-                    Keychain.savePassword(password)
+                    Keychain.savePassword(qbPassword, for: .qbittorrent)
+                    Keychain.savePassword(trPassword, for: .transmission)
                     engine.reload()
                     saved = true
                 }

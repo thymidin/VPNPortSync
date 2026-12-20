@@ -1,11 +1,9 @@
 import Foundation
 
 /// Talks to qBittorrent through its Web UI API.
-final class QBittorrentClient {
-    struct Preferences {
-        var listenPort: Int?
-        var networkInterface: String?
-    }
+final class QBittorrentClient: TorrentClient {
+    let name = "qBittorrent"
+    let canBindInterface = true
 
     enum Failure: LocalizedError {
         case unreachable(String)
@@ -40,12 +38,12 @@ final class QBittorrentClient {
         session = URLSession(configuration: config)
     }
 
-    func preferences() async throws -> Preferences {
+    func currentSettings() async throws -> ClientSettings {
         let data = try await send(path: "api/v2/app/preferences", form: nil)
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw Failure.badResponse
         }
-        return Preferences(
+        return ClientSettings(
             listenPort: object["listen_port"] as? Int,
             networkInterface: object["current_network_interface"] as? String
         )
