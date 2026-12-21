@@ -2,6 +2,11 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.5.1] - 2026-12-21
+
+### Fixed
+- Build fix: 0.5.0 was tagged before a compile error was fixed and has no download. 0.5.1 is the first available build with all of 0.5.0's changes below (no Web UI needed, ReTransmission, three update modes).
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
