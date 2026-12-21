@@ -85,7 +85,7 @@ struct SetupView: View {
                 Picker("Torrent client", selection: $draft.client) {
                     ForEach(ClientKind.allCases) { Text($0.label).tag($0) }
                 }
-                Picker("If the port changes while it is open", selection: $draft.restartPolicy) {
+                Picker("If the port changes", selection: $draft.restartPolicy) {
                     ForEach(RestartPolicy.allCases) { Text($0.label).tag($0) }
                 }
                 LoginItemToggle()

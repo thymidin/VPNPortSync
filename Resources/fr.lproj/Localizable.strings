@@ -123,7 +123,7 @@
 "Now" = "Maintenant";
 "Restart %@?" = "Redémarrer %@ ?";
 "The VPN gave a new port (%lld). %@ must restart to use it." = "Le VPN a attribué un nouveau port (%1$lld). %2$@ doit redémarrer pour l’utiliser.";
-"If the port changes while it is open" = "Si le port change pendant qu’il est ouvert";
+"If the port changes" = "Si le port change";
 "Restart it automatically" = "Le redémarrer automatiquement";
 "Ask me first" = "Me demander d’abord";
 "Never restart it" = "Ne jamais le redémarrer";

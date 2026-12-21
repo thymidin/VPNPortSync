@@ -32,6 +32,16 @@ codesign --force --deep --sign - "$APP"
 codesign --verify --verbose "$APP"
 lipo -info "$APP/Contents/MacOS/VPNPortSync"
 
+# macOS only gives the Tahoe look to apps built with the macOS 26 SDK or later.
+for arch in arm64 x86_64; do
+  SDK="$(vtool -arch $arch -show-build "$APP/Contents/MacOS/VPNPortSync" | awk '$1 == "sdk" { print $2; exit }')"
+  echo "$arch built with macOS SDK $SDK"
+  if [ "${SDK%%.*}" -lt 26 ]; then
+    echo "error: Xcode 26 or later is needed (SDK $SDK found)" >&2
+    exit 1
+  fi
+done
+
 (cd build && ditto -c -k --keepParent VPNPortSync.app VPNPortSync.zip)
 (cd build && shasum -a 256 VPNPortSync.zip > VPNPortSync.zip.sha256 && cat VPNPortSync.zip.sha256)
 echo "Built build/VPNPortSync.zip ($VERSION)"

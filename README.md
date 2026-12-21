@@ -92,7 +92,7 @@ Choose **Copy Diagnostics** in the menu and paste the result in an issue. It hol
 git clone https://github.com/thymidin/vpnportsync
 cd vpnportsync
 swift test                    # optional, needs Xcode
-bash scripts/bundle.sh        # needs Xcode command line tools
+bash scripts/bundle.sh        # needs Xcode 26 or later
 open build/VPNPortSync.app
 ```
 

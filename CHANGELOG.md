@@ -2,6 +2,11 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.6.1] - 2026-12-21
+
+### Fixed
+- Settings window and dialogs back to the macOS Tahoe look: 0.6.0 was built with an older Xcode.
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

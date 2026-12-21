@@ -31,7 +31,7 @@ struct SettingsView: View {
                     ForEach(ControlMode.allCases) { Text($0.label).tag($0) }
                 }
                 if draft.controlMode == .settingsFile {
-                    Picker("If the port changes while it is open", selection: $draft.restartPolicy) {
+                    Picker("If the port changes", selection: $draft.restartPolicy) {
                         ForEach(RestartPolicy.allCases) { Text($0.label).tag($0) }
                     }
                     caption("The port is written into \(draft.client.label)'s settings while it is closed, so it has to restart to use a new one. It takes a few seconds.")
