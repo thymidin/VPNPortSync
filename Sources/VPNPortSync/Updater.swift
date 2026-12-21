@@ -130,7 +130,7 @@ final class Updater: ObservableObject {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "VPN Port Sync \(version) is available")
             content.body = String(localized: "Open the menu and choose Install Update.")
-            UNUserNotificationCenter.current().add(
+            try? await UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: "update-\(version)", content: content, trigger: nil))
         case .manual:
             break
