@@ -10,7 +10,7 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 - **Proton VPN** out of the box (NAT-PMP on `10.2.0.1`)
 - **Any NAT-PMP VPN** with a custom gateway
 - **Fixed-port VPNs** (AirVPN, Windscribe…): enter the port once
-- Works with **qBittorrent** (Web UI) and **Transmission** (remote access)
+- Works with **qBittorrent**, **Transmission** and **ReTransmission**, **without any Web UI** (optional Web UI / remote access for live changes)
 - Prepares qBittorrent while it is closed, so it starts with the right port and interface
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
 - Notifications when the port changes or the VPN drops
@@ -31,18 +31,18 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
    xattr -dr com.apple.quarantine /Applications/VPNPortSync.app
    ```
 
-## Set up qBittorrent
+## Set up your torrent client
 
-In qBittorrent, **Preferences > Web UI**:
+**Nothing to enable by default.** VPN Port Sync writes the port straight into the client's settings while it is closed (qBittorrent: `~/.config/qBittorrent/qBittorrent.ini`; Transmission and ReTransmission: their macOS preferences). If the VPN hands out a new port while the client is open, the app quits it cleanly, writes the new port and reopens it in the background. Transfers pause for a few seconds; this only happens when the VPN reconnects.
 
-- enable the Web UI, address `127.0.0.1`, port `8080`;
-- tick **Bypass authentication for clients on localhost** (or enter your Web UI username and password in VPN Port Sync's settings).
+For qBittorrent, the app also binds it to the VPN interface and turns off its "confirm on exit" dialog, so the restart is never blocked. In qBittorrent, **Preferences > Connection**, untick **Use UPnP / NAT-PMP port forwarding from my router**: with a VPN, the port to open is the VPN's.
 
-Then, in **Preferences > Connection**, untick **Use UPnP / NAT-PMP port forwarding from my router**: with a VPN, the port to open is the VPN's, not your router's.
+### Optional: live changes without restarting
 
-## Set up Transmission
+Choose **Connection: Web UI / remote access** in the settings, then:
 
-In Transmission, **Settings > Remote**: tick **Enable remote access** (port `9091`). If you require a password there, enter it in VPN Port Sync's settings. Transmission can't be bound to an interface remotely, so only the port is synchronized.
+- **qBittorrent**: Preferences > Web UI, enable it on `127.0.0.1:8080` and tick **Bypass authentication for clients on localhost** (or enter the username and password in VPN Port Sync).
+- **Transmission / ReTransmission**: Settings > Remote, tick **Enable remote access** (port `9091`). Only the port is synchronized; they can't be bound to an interface remotely.
 
 ## Set up your VPN
 
@@ -58,8 +58,11 @@ Mullvad and IVPN removed port forwarding, so no tool can open a port with them.
 
 The app checks the latest GitHub release shortly after launch and then once a day.
 
-- **Install updates automatically** (Settings > Updates, on by default): new versions are downloaded, installed and the app restarts by itself.
-- Turned off: use **Check for Updates…** in the menu, or **Check Now** in the settings, then **Install and Restart**.
+Choose what happens in **Settings > Updates**:
+
+- **Install automatically** (default): new versions are downloaded and installed, and the app restarts by itself.
+- **Notify me only**: one notification per new version; install it from the menu.
+- **Manual**: no automatic check at all; use **Check for Updates…** in the menu when you want.
 
 Updates are downloaded over HTTPS from this repository's releases and checked against the SHA-256 checksum published with each release. Since the app is not notarized, they are not signed by Apple; build from source if you prefer to review every version. The app must be in a folder you can write to, such as Applications.
 

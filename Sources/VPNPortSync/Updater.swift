@@ -5,10 +5,29 @@ import UserNotifications
 
 /// Self-updater based on GitHub releases: checks the latest release, downloads
 /// VPNPortSync.zip over HTTPS, verifies its SHA-256, swaps the app and relaunches.
+/// What the app does about new releases.
+enum UpdateMode: String, CaseIterable, Identifiable {
+    case automatic   // download, install and restart by itself
+    case notify      // check daily and show a notification
+    case manual      // never check on its own
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .automatic: return String(localized: "Install automatically")
+        case .notify: return String(localized: "Notify me only")
+        case .manual: return String(localized: "Manual (never check on its own)")
+        }
+    }
+}
+
 @MainActor
 final class Updater: ObservableObject {
     static let repository = "thymidin/VPNPortSync"
-    static let autoUpdateKey = "autoUpdate"
+    static let autoUpdateKey = "autoUpdate"      // before 0.5.0
+    static let modeKey = "updateMode"
+    static let notifiedVersionKey = "notifiedUpdateVersion"
     static let lastVersionKey = "lastRunVersion"
     static let shared = Updater()
 
@@ -53,10 +72,18 @@ final class Updater: ObservableObject {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
-    var autoUpdate: Bool { UserDefaults.standard.bool(forKey: Self.autoUpdateKey) }
+    var mode: UpdateMode {
+        UpdateMode(rawValue: UserDefaults.standard.string(forKey: Self.modeKey) ?? "") ?? .automatic
+    }
 
     init() {
-        UserDefaults.standard.register(defaults: [Self.autoUpdateKey: true])
+        let defaults = UserDefaults.standard
+        // 0.3.x/0.4.x had an on/off switch: off now means "notify only".
+        if defaults.string(forKey: Self.modeKey) == nil, defaults.object(forKey: Self.autoUpdateKey) != nil {
+            defaults.set(defaults.bool(forKey: Self.autoUpdateKey) ? UpdateMode.automatic.rawValue
+                                                                    : UpdateMode.notify.rawValue,
+                         forKey: Self.modeKey)
+        }
         Task { @MainActor [weak self] in self?.start() }
     }
 
@@ -88,10 +115,26 @@ final class Updater: ObservableObject {
 
     // MARK: - Checking
 
-    /// Automatic check: installs right away when auto-update is on.
+    /// Scheduled check, depending on the update mode.
     func backgroundCheck() async {
-        guard await check(), autoUpdate, case .available = state else { return }
-        await install()
+        guard mode != .manual else { return }
+        guard await check(), case .available(let version) = state else { return }
+        switch mode {
+        case .automatic:
+            await install()
+        case .notify:
+            // One notification per new version.
+            let defaults = UserDefaults.standard
+            guard defaults.string(forKey: Self.notifiedVersionKey) != version else { return }
+            defaults.set(version, forKey: Self.notifiedVersionKey)
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "VPN Port Sync \(version) is available")
+            content.body = String(localized: "Open the menu and choose Install Update.")
+            UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: "update-\(version)", content: content, trigger: nil))
+        case .manual:
+            break
+        }
     }
 
     /// Check started from the menu or the settings: reports the result in a dialog.

@@ -106,12 +106,14 @@ struct MenuContent: View {
 struct SettingsView: View {
     @EnvironmentObject var engine: SyncEngine
     @EnvironmentObject var updater: Updater
-    @AppStorage(Updater.autoUpdateKey) private var autoUpdate = true
+    @AppStorage(Updater.modeKey) private var updateMode = UpdateMode.automatic.rawValue
 
     @AppStorage(Keys.provider) private var provider = Provider.proton.rawValue
     @AppStorage(Keys.gateway) private var gateway = "10.2.0.1"
     @AppStorage(Keys.staticPort) private var staticPort = 0
     @AppStorage(Keys.client) private var client = ClientKind.qbittorrent.rawValue
+    @AppStorage(Keys.controlMode) private var controlMode = ControlMode.settingsFile.rawValue
+    @AppStorage(Keys.restartClient) private var restartClient = true
     @AppStorage(Keys.qbURL) private var qbURL = "http://127.0.0.1:8080"
     @AppStorage(Keys.qbUser) private var qbUser = ""
     @AppStorage(Keys.trURL) private var trURL = "http://127.0.0.1:9091"
@@ -121,8 +123,7 @@ struct SettingsView: View {
     @AppStorage(Keys.interval) private var interval = 45
     @AppStorage(Keys.notify) private var notify = true
 
-    @State private var qbPassword = Keychain.readPassword(for: .qbittorrent)
-    @State private var trPassword = Keychain.readPassword(for: .transmission)
+    @State private var password = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var saved = false
@@ -145,18 +146,27 @@ struct SettingsView: View {
                 Picker("Client", selection: $client) {
                     ForEach(ClientKind.allCases) { Text($0.label).tag($0.rawValue) }
                 }
-                if client == ClientKind.transmission.rawValue {
-                    TextField("Address", text: $trURL, prompt: Text("http://127.0.0.1:9091"))
-                    TextField("Username", text: $trUser, prompt: Text("optional"))
-                    SecureField("Password", text: $trPassword, prompt: Text("optional"))
-                    Text("Enable remote access in Transmission's settings (Remote tab).")
+                .onChange(of: client) { _ in password = Keychain.readPassword(for: kind) }
+                Picker("Connection", selection: $controlMode) {
+                    ForEach(ControlMode.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                if controlMode == ControlMode.settingsFile.rawValue {
+                    Toggle("Restart \(kind.label) when the port changes", isOn: $restartClient)
+                    Text("The port is written into \(kind.label)'s settings while it is closed. If the VPN gives a new port while it is open, \(kind.label) is quit and reopened a few seconds later.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if kind == .qbittorrent {
+                    TextField("Address", text: $qbURL, prompt: Text("http://127.0.0.1:8080"))
+                    TextField("Username", text: $qbUser, prompt: Text("optional"))
+                    SecureField("Password", text: $password, prompt: Text("optional"))
+                    Text("Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    TextField("Address", text: $qbURL, prompt: Text("http://127.0.0.1:8080"))
-                    TextField("Username", text: $qbUser, prompt: Text("optional"))
-                    SecureField("Password", text: $qbPassword, prompt: Text("optional"))
-                    Text("Leave empty if “Bypass authentication for clients on localhost” is enabled in qBittorrent.")
+                    TextField("Address", text: $trURL, prompt: Text("http://127.0.0.1:9091"))
+                    TextField("Username", text: $trUser, prompt: Text("optional"))
+                    SecureField("Password", text: $password, prompt: Text("optional"))
+                    Text("Enable remote access in \(kind.label)'s settings (Remote tab).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -184,7 +194,9 @@ struct SettingsView: View {
             }
 
             Section("Updates") {
-                Toggle("Install updates automatically", isOn: $autoUpdate)
+                Picker("When a new version is out", selection: $updateMode) {
+                    ForEach(UpdateMode.allCases) { Text($0.label).tag($0.rawValue) }
+                }
                 LabeledContent("Current version", value: updater.currentVersion)
                 HStack {
                     Text(updateStatus)
@@ -202,8 +214,7 @@ struct SettingsView: View {
                     Text("Saved").foregroundStyle(.secondary)
                 }
                 Button("Save and Sync") {
-                    Keychain.savePassword(qbPassword, for: .qbittorrent)
-                    Keychain.savePassword(trPassword, for: .transmission)
+                    Keychain.savePassword(password, for: kind)
                     engine.reload()
                     saved = true
                 }
@@ -212,8 +223,13 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 480)
-        .onAppear { NSApp.activate(ignoringOtherApps: true) }
+        .onAppear {
+            password = Keychain.readPassword(for: kind)
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
+
+    private var kind: ClientKind { ClientKind(rawValue: client) ?? .qbittorrent }
 
     private var updateStatus: String {
         switch updater.state {

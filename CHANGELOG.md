@@ -2,6 +2,18 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.5.0] - 2026-12-21
+
+### Added
+- Works without the Web UI (new default): the port is written into the client's own settings while it is closed. If the VPN gives a new port while the client is open, the app quits it cleanly, writes the new port and reopens it in the background (Settings > Torrent client > Restart … when the port changes).
+- For qBittorrent, the "confirm on exit" dialog is turned off in its settings so that the restart is never blocked.
+- ReTransmission support, alongside qBittorrent and Transmission.
+- Three update modes: install automatically, notify me only (one notification per new version), or manual (no automatic check).
+
+### Changed
+- The Web UI / remote access becomes an option ("Connection" setting), for live changes without restarting the client.
+- The former "Install updates automatically" switch is migrated: on becomes "Install automatically", off becomes "Notify me only".
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

@@ -108,3 +108,22 @@
 "VPN Port Sync updated" = "VPN Port Sync mis à jour";
 "Version %@ is installed." = "La version %@ est installée.";
 "qBittorrent closed — port ready for its next launch" = "qBittorrent fermé — port prêt pour son prochain lancement";
+
+/* 0.5.0 — settings-file mode, ReTransmission, update modes */
+"Settings file (no Web UI needed)" = "Fichier de réglages (sans interface web)";
+"Web UI / remote access (live, no restart)" = "Interface web / accès à distance (en direct, sans redémarrage)";
+"Connection" = "Connexion";
+"Restart %@ when the port changes" = "Redémarrer %@ quand le port change";
+"The port is written into %@'s settings while it is closed. If the VPN gives a new port while it is open, %@ is quit and reopened a few seconds later." = "Le port est écrit dans les réglages de %1$@ pendant qu’il est fermé. Si le VPN attribue un nouveau port pendant qu’il est ouvert, %2$@ est quitté puis rouvert quelques secondes plus tard.";
+"Enable remote access in %@'s settings (Remote tab)." = "Activez l’accès à distance dans les réglages de %@ (onglet Distant).";
+"%@ closed — port ready for its next launch" = "%@ fermé — port prêt pour son prochain lancement";
+"%@ settings not found: open %@ once" = "Réglages de %1$@ introuvables : ouvrez %2$@ une fois";
+"Could not write %@'s settings" = "Impossible d’écrire les réglages de %@";
+"Restart %@ to use port %lld" = "Redémarrez %1$@ pour utiliser le port %2$lld";
+"%@ did not quit: close it to apply port %lld" = "%1$@ ne s’est pas fermé : quittez-le pour appliquer le port %2$lld";
+"%@ restarted" = "%@ redémarré";
+"Install automatically" = "Installer automatiquement";
+"Notify me only" = "Me prévenir seulement";
+"Manual (never check on its own)" = "Manuel (aucune vérification automatique)";
+"When a new version is out" = "Quand une nouvelle version sort";
+"Open the menu and choose Install Update." = "Ouvrez le menu et choisissez Installer la mise à jour.";

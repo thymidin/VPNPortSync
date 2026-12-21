@@ -37,6 +37,8 @@ enum Keys {
     static let gateway = "gateway"
     static let staticPort = "staticPort"
     static let client = "client"
+    static let controlMode = "controlMode"
+    static let restartClient = "restartClient"
     static let qbURL = "qbURL"
     static let qbUser = "qbUser"
     static let trURL = "trURL"
@@ -53,6 +55,8 @@ struct AppSettings {
     var gateway: String
     var staticPort: Int
     var client: ClientKind
+    var controlMode: ControlMode
+    var restartClient: Bool
     var qbURL: String
     var qbUser: String
     var trURL: String
@@ -68,6 +72,8 @@ struct AppSettings {
             Keys.gateway: "10.2.0.1",
             Keys.staticPort: 0,
             Keys.client: ClientKind.qbittorrent.rawValue,
+            Keys.controlMode: ControlMode.settingsFile.rawValue,
+            Keys.restartClient: true,
             Keys.qbURL: "http://127.0.0.1:8080",
             Keys.qbUser: "",
             Keys.trURL: "http://127.0.0.1:9091",
@@ -86,6 +92,8 @@ struct AppSettings {
             gateway: d.string(forKey: Keys.gateway) ?? "10.2.0.1",
             staticPort: d.integer(forKey: Keys.staticPort),
             client: ClientKind(rawValue: d.string(forKey: Keys.client) ?? "") ?? .qbittorrent,
+            controlMode: ControlMode(rawValue: d.string(forKey: Keys.controlMode) ?? "") ?? .settingsFile,
+            restartClient: d.bool(forKey: Keys.restartClient),
             qbURL: d.string(forKey: Keys.qbURL) ?? "http://127.0.0.1:8080",
             qbUser: d.string(forKey: Keys.qbUser) ?? "",
             trURL: d.string(forKey: Keys.trURL) ?? "http://127.0.0.1:9091",
