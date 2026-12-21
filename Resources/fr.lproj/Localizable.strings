@@ -107,3 +107,4 @@
 "Copy VPN Port" = "Copier le port VPN";
 "VPN Port Sync updated" = "VPN Port Sync mis à jour";
 "Version %@ is installed." = "La version %@ est installée.";
+"qBittorrent closed — port ready for its next launch" = "qBittorrent fermé — port prêt pour son prochain lancement";

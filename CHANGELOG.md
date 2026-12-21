@@ -2,6 +2,12 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.4.0] - 2026-12-21
+
+### Added
+- qBittorrent starts with the right port: while it is closed, the app writes the VPN's port and interface into its settings file (`~/.config/qBittorrent/qBittorrent.ini`), so there is no window with the old port at launch.
+- Sync a few seconds after qBittorrent or Transmission is opened, instead of waiting for the next cycle.
+
 ## [0.3.2] - 2026-12-20
 
 ### Fixed

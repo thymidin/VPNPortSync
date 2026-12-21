@@ -11,6 +11,7 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 - **Any NAT-PMP VPN** with a custom gateway
 - **Fixed-port VPNs** (AirVPN, Windscribe…): enter the port once
 - Works with **qBittorrent** (Web UI) and **Transmission** (remote access)
+- Prepares qBittorrent while it is closed, so it starts with the right port and interface
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
 - Notifications when the port changes or the VPN drops
 - Open at login, log file in `~/Library/Logs/VPNPortSync.log`

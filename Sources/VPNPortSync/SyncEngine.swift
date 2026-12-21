@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Network
 import UserNotifications
 
@@ -9,6 +10,7 @@ final class SyncEngine: ObservableObject {
         case starting
         case ok
         case paused
+        case prepared
         case vpnDown
         case warning(String)
         case error(String)
@@ -18,6 +20,7 @@ final class SyncEngine: ObservableObject {
             case .starting: return String(localized: "Starting…")
             case .ok: return String(localized: "Port synchronized")
             case .paused: return String(localized: "Paused")
+            case .prepared: return String(localized: "qBittorrent closed — port ready for its next launch")
             case .vpnDown: return String(localized: "VPN not connected")
             case .warning(let m), .error(let m): return m
             }
@@ -54,7 +57,7 @@ final class SyncEngine: ObservableObject {
 
     var symbolName: String {
         switch status {
-        case .ok: return "checkmark.shield.fill"
+        case .ok, .prepared: return "checkmark.shield.fill"
         case .starting, .paused: return "shield"
         case .vpnDown, .warning: return "exclamationmark.shield.fill"
         case .error: return "xmark.shield.fill"
@@ -69,6 +72,7 @@ final class SyncEngine: ObservableObject {
         }
         reschedule()
         watchNetwork()
+        watchClientLaunch()
         Task { await syncNow() }
     }
 
@@ -79,6 +83,22 @@ final class SyncEngine: ObservableObject {
             Task { @MainActor [weak self] in self?.networkChanged() }
         }
         pathMonitor.start(queue: DispatchQueue(label: "vpnportsync.path"))
+    }
+
+    /// Syncs a few seconds after qBittorrent or Transmission starts, once its
+    /// Web UI / RPC is up, instead of waiting for the next cycle.
+    private func watchClientLaunch() {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            let id = app?.bundleIdentifier ?? ""
+            guard id == QBittorrentConfig.bundleIdentifier || id == "org.m0k.transmission" else { return }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                await self?.syncNow()
+            }
+        }
     }
 
     private func networkChanged() {
@@ -199,8 +219,28 @@ final class SyncEngine: ObservableObject {
             setStatus(.ok, log: "OK: port \(port) on \(iface)")
         } catch {
             clientPort = nil
-            setStatus(.warning(error.localizedDescription), log: error.localizedDescription)
+            // qBittorrent closed: write the port into its settings file so it
+            // starts with the right values.
+            if prepareClosedQBittorrent(settings, port: port, interface: wantedInterface) {
+                lastSync = Date()
+                setStatus(.prepared, log: "qBittorrent closed: port \(port)"
+                          + (wantedInterface.map { " and interface \($0)" } ?? "") + " written to its settings file")
+            } else {
+                setStatus(.warning(error.localizedDescription), log: error.localizedDescription)
+            }
         }
+    }
+
+    /// True when qBittorrent (on this Mac) is closed and its settings file
+    /// now holds the right port and interface.
+    private func prepareClosedQBittorrent(_ settings: AppSettings, port: Int, interface: String?) -> Bool {
+        guard settings.client == .qbittorrent,
+              let host = URL(string: settings.qbURL)?.host,
+              ["127.0.0.1", "localhost", "::1"].contains(host),
+              !QBittorrentConfig.isRunning,
+              let current = QBittorrentConfig.read() else { return false }
+        if current.port == port, interface == nil || current.interface == interface { return true }
+        return QBittorrentConfig.write(port: port, interface: interface)
     }
 
     private func makeClient(_ settings: AppSettings) -> TorrentClient? {
