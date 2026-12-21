@@ -93,7 +93,7 @@ enum NATPMP {
         }
     }
 
-    private static func parse(_ data: Data, proto: Proto) -> Result<Mapping, Error> {
+    static func parse(_ data: Data, proto: Proto) -> Result<Mapping, Error> {
         let b = [UInt8](data)
         guard b.count >= 16, b[0] == 0, b[1] == proto.rawValue + 128 else {
             return .failure(Failure.badResponse)

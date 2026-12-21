@@ -2,6 +2,31 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.6.0] - 2026-12-21
+
+### Added
+- Choose what happens when the port changes while the client is open: restart it automatically, ask first (notification with Now and Later), or never. A restart can also be started from the menu.
+- Private Internet Access, through its app's `piactl` tool. No account details needed.
+- Check that the client really holds the port open on this Mac, shown in the menu.
+- Setup window at first launch: VPN and client are suggested from the installed apps, and nothing is changed before you confirm.
+- Copy Diagnostics in the menu, for bug reports.
+- Automatic tests before each build.
+
+### Changed
+- Settings take effect only when you click Save and Sync.
+- qBittorrent's UPnP / NAT-PMP toward the router is turned off, as was already done for Transmission.
+- The daily update check also works on Macs that sleep a lot.
+- The log file is kept under about 500 KB.
+
+### Fixed
+- The client could stay closed if its settings could not be written, if it took more than 30 s to quit, or if the app updated itself or was quit during the restart.
+- Transmission and ReTransmission could block the restart with their quit confirmation.
+- qBittorrent's quit confirmation was not turned off when its port was already right.
+- The VPN's port was not renewed while the client restarted.
+- Update notifications were lost when Notifications was off at first launch. A failed automatic update now sends a notification instead of opening a dialog.
+- ReTransmission errors were shown as Transmission errors.
+- The check interval no longer offers values above 45 s with NAT-PMP, where they had no effect.
+
 ## [0.5.1] - 2026-12-21
 
 ### Fixed

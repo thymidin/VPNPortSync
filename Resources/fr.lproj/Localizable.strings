@@ -1,6 +1,5 @@
 /* Menu */
 "VPN port: %@" = "Port VPN : %@";
-"qBittorrent port: %@" = "Port qBittorrent : %@";
 "Interface: %@" = "Interface : %@";
 "Last sync: %@" = "Dernière synchro : %@";
 "never" = "jamais";
@@ -17,11 +16,9 @@
 "Paused" = "En pause";
 "VPN not connected" = "VPN non connecté";
 "No fixed port configured" = "Aucun port fixe configuré";
-"Invalid qBittorrent address" = "Adresse de qBittorrent invalide";
 
 /* Notifications */
 "Forwarded port changed" = "Le port redirigé a changé";
-"qBittorrent now listens on port %lld." = "qBittorrent écoute maintenant sur le port %lld.";
 "VPN disconnected" = "VPN déconnecté";
 "Port synchronization is waiting for the VPN." = "La synchronisation du port attend le retour du VPN.";
 
@@ -44,7 +41,6 @@
 "Fixed port (AirVPN, Windscribe…)" = "Port fixe (AirVPN, Windscribe…)";
 "NAT-PMP gateway" = "Passerelle NAT-PMP";
 "Forwarded port" = "Port redirigé";
-"qBittorrent Web UI" = "Interface web de qBittorrent";
 "Address" = "Adresse";
 "Username" = "Identifiant";
 "Password" = "Mot de passe";
@@ -67,15 +63,8 @@
 /* Transmission & clients */
 "Torrent client port: %@" = "Port du client torrent : %@";
 "Invalid torrent client address" = "Adresse du client torrent invalide";
-"%@ now listens on port %lld." = "%1$@ écoute maintenant sur le port %2$lld.";
 "Torrent client" = "Client torrent";
 "Client" = "Client";
-"Enable remote access in Transmission's settings (Remote tab)." = "Activez l’accès à distance dans les réglages de Transmission (onglet Distant).";
-"Transmission unreachable (%@)" = "Transmission injoignable (%@)";
-"Transmission refused access: check the remote access username and password" = "Transmission refuse l’accès : vérifiez l’identifiant et le mot de passe de l’accès à distance";
-"Transmission answered HTTP %lld" = "Transmission a répondu HTTP %lld";
-"Transmission error: %@" = "Erreur Transmission : %@";
-"Unexpected answer from Transmission" = "Réponse inattendue de Transmission";
 
 "Check that port forwarding is on and that you are connected to a P2P server." = "Vérifiez que la redirection de port est activée et que vous êtes connecté à un serveur P2P.";
 
@@ -97,7 +86,6 @@
 "Installing %@…" = "Installation de %@…";
 "Check for Updates…" = "Rechercher des mises à jour…";
 "Updates" = "Mises à jour";
-"Install updates automatically" = "Installer les mises à jour automatiquement";
 "Current version" = "Version actuelle";
 "Check Now" = "Vérifier maintenant";
 "Checked daily on GitHub" = "Vérifié chaque jour sur GitHub";
@@ -107,14 +95,11 @@
 "Copy VPN Port" = "Copier le port VPN";
 "VPN Port Sync updated" = "VPN Port Sync mis à jour";
 "Version %@ is installed." = "La version %@ est installée.";
-"qBittorrent closed — port ready for its next launch" = "qBittorrent fermé — port prêt pour son prochain lancement";
 
 /* 0.5.0 — settings-file mode, ReTransmission, update modes */
 "Settings file (no Web UI needed)" = "Fichier de réglages (sans interface web)";
 "Web UI / remote access (live, no restart)" = "Interface web / accès à distance (en direct, sans redémarrage)";
 "Connection" = "Connexion";
-"Restart %@ when the port changes" = "Redémarrer %@ quand le port change";
-"The port is written into %@'s settings while it is closed. If the VPN gives a new port while it is open, %@ is quit and reopened a few seconds later." = "Le port est écrit dans les réglages de %1$@ pendant qu’il est fermé. Si le VPN attribue un nouveau port pendant qu’il est ouvert, %2$@ est quitté puis rouvert quelques secondes plus tard.";
 "Enable remote access in %@'s settings (Remote tab)." = "Activez l’accès à distance dans les réglages de %@ (onglet Distant).";
 "%@ closed — port ready for its next launch" = "%@ fermé — port prêt pour son prochain lancement";
 "%@ settings not found: open %@ once" = "Réglages de %1$@ introuvables : ouvrez %2$@ une fois";
@@ -127,3 +112,48 @@
 "Manual (never check on its own)" = "Manuel (aucune vérification automatique)";
 "When a new version is out" = "Quand une nouvelle version sort";
 "Open the menu and choose Install Update." = "Ouvrez le menu et choisissez Installer la mise à jour.";
+
+/* 0.6.0 — setup window, restart policy, listening check, PIA, diagnostics */
+"invalid response" = "réponse invalide";
+"%@ unreachable (%@)" = "%1$@ injoignable (%2$@)";
+"%@ refused access: check the remote access username and password" = "%@ refuse l’accès : vérifiez l’identifiant et le mot de passe de l’accès à distance";
+"%@ answered HTTP %lld" = "%1$@ a répondu HTTP %2$lld";
+"%@ error: %@" = "Erreur %1$@ : %2$@";
+"Unexpected answer from %@" = "Réponse inattendue de %@";
+"Now" = "Maintenant";
+"Restart %@?" = "Redémarrer %@ ?";
+"The VPN gave a new port (%lld). %@ must restart to use it." = "Le VPN a attribué un nouveau port (%1$lld). %2$@ doit redémarrer pour l’utiliser.";
+"If the port changes while it is open" = "Si le port change pendant qu’il est ouvert";
+"Restart it automatically" = "Le redémarrer automatiquement";
+"Ask me first" = "Me demander d’abord";
+"Never restart it" = "Ne jamais le redémarrer";
+"The port is written into %@'s settings while it is closed, so it has to restart to use a new one. It takes a few seconds." = "Le port est écrit dans les réglages de %@ pendant qu’il est fermé : il doit donc redémarrer pour en utiliser un nouveau. Cela prend quelques secondes.";
+"45 s at most with this VPN: it closes the port after 60 s without a renewal." = "45 s au maximum avec ce VPN : il ferme le port après 60 s sans renouvellement.";
+"Turn on port forwarding in Proton VPN and connect to a P2P server." = "Activez la redirection de port dans Proton VPN et connectez-vous à un serveur P2P.";
+"Turn on port forwarding in the Private Internet Access app, which must stay installed." = "Activez la redirection de port dans l’appli Private Internet Access, qui doit rester installée.";
+"Private Internet Access" = "Private Internet Access";
+"The Private Internet Access app is not installed" = "L’appli Private Internet Access n’est pas installée";
+"Turn on port forwarding in Private Internet Access, then reconnect" = "Activez la redirection de port dans Private Internet Access, puis reconnectez-vous";
+"Private Internet Access is requesting a port…" = "Private Internet Access demande un port…";
+"This Private Internet Access region has no port forwarding: choose another one" = "Cette région de Private Internet Access ne permet pas la redirection de port : choisissez-en une autre";
+"Private Internet Access could not get a port: reconnect the VPN" = "Private Internet Access n’a pas obtenu de port : reconnectez le VPN";
+"No answer from the Private Internet Access app" = "Pas de réponse de l’appli Private Internet Access";
+"Port open on this Mac: yes" = "Port ouvert sur ce Mac : oui";
+"Port open on this Mac: no" = "Port ouvert sur ce Mac : non";
+"%@ is set to port %lld but isn’t listening on it: check its network interface" = "%1$@ est réglé sur le port %2$lld mais ne l’écoute pas : vérifiez son interface réseau";
+"%@ is slow to quit: it may be waiting for your answer" = "%@ tarde à se fermer : il attend peut-être votre réponse";
+"%@ could not be reopened: open it yourself" = "%@ n’a pas pu être rouvert : ouvrez-le vous-même";
+"%@ is closed" = "%@ est fermé";
+"%@ now uses port %lld." = "%1$@ utilise maintenant le port %2$lld.";
+"Restarting %@…" = "Redémarrage de %@…";
+"Restart %@ Now" = "Redémarrer %@ maintenant";
+"Copy Diagnostics" = "Copier le diagnostic";
+"Finish Setup…" = "Terminer la configuration…";
+"Setup not finished" = "Configuration non terminée";
+"Welcome to VPN Port Sync" = "Bienvenue dans VPN Port Sync";
+"It gives your torrent client the port your VPN forwards to you, each time it changes." = "L’appli transmet à votre client torrent le port redirigé par votre VPN, chaque fois qu’il change.";
+"VPN port" = "Port VPN";
+"The app stays in the menu bar. More options in its settings." = "L’appli reste dans la barre de menu. D’autres options se trouvent dans ses réglages.";
+"Change" = "Modifier";
+"Done" = "Terminé";
+"Start" = "Démarrer";

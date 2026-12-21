@@ -1,20 +1,28 @@
 import Foundation
 import AppKit
 
+enum WriteResult {
+    case unchanged, written, failed
+}
+
 /// A client's settings, read and written by the app while the client is closed.
 protocol LocalClientConfig {
     var kind: ClientKind { get }
     /// Current values, or nil if the settings can't be found.
     func read() -> ClientSettings?
-    /// Writes the port (and interface when supported). Never called while the client runs.
-    func write(port: Int, interface: String?) -> Bool
+    /// Writes the port (and interface when supported), only while the client is closed.
+    /// `silenceQuitPrompt` turns off a "really quit?" dialog that would block a restart.
+    func write(port: Int, interface: String?, silenceQuitPrompt: Bool) -> WriteResult
+    /// Lets the running client quit without asking. Returns what to undo once it has quit.
+    func suspendQuitPrompt() -> (() -> Void)?
 }
 
 extension LocalClientConfig {
     var name: String { kind.label }
 
     var runningApplication: NSRunningApplication? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: kind.bundleIdentifier).first
+        NSRunningApplication.runningApplications(withBundleIdentifier: kind.bundleIdentifier)
+            .first { !$0.isTerminated }
     }
 
     var isRunning: Bool { runningApplication != nil }
@@ -35,10 +43,31 @@ struct QBittorrentConfig: LocalClientConfig {
 
     func read() -> ClientSettings? {
         guard let text = try? String(contentsOf: Self.fileURL, encoding: .utf8) else { return nil }
+        return Self.parse(text)
+    }
+
+    func write(port: Int, interface: String?, silenceQuitPrompt: Bool) -> WriteResult {
+        guard !isRunning, let text = try? String(contentsOf: Self.fileURL, encoding: .utf8) else { return .failed }
+        let updated = Self.updated(text, port: port, interface: interface, silenceQuitPrompt: silenceQuitPrompt)
+        guard updated != text else { return .unchanged }
+        do {
+            try updated.write(to: Self.fileURL, atomically: true, encoding: .utf8)
+            return .written
+        } catch {
+            return .failed
+        }
+    }
+
+    /// qBittorrent keeps its settings in memory while it runs: nothing to do from outside.
+    func suspendQuitPrompt() -> (() -> Void)? { nil }
+
+    // MARK: File format
+
+    static func parse(_ text: String) -> ClientSettings {
         var values = ClientSettings()
         var inSection = false
         for line in text.components(separatedBy: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.hasPrefix("[") {
                 inSection = trimmed == "[BitTorrent]"
                 continue
@@ -52,23 +81,20 @@ struct QBittorrentConfig: LocalClientConfig {
         return values
     }
 
-    func write(port: Int, interface: String?) -> Bool {
-        guard !isRunning, let text = try? String(contentsOf: Self.fileURL, encoding: .utf8) else { return false }
+    /// The file's text with the new values, everything else left as it was.
+    static func updated(_ text: String, port: Int, interface: String?, silenceQuitPrompt: Bool) -> String {
         var lines = text.components(separatedBy: "\n")
-        Self.upsert(&lines, section: "BitTorrent", key: #"Session\Port"#, value: String(port))
+        upsert(&lines, section: "BitTorrent", key: #"Session\Port"#, value: String(port))
         if let interface {
-            Self.upsert(&lines, section: "BitTorrent", key: #"Session\Interface"#, value: interface)
-            Self.upsert(&lines, section: "BitTorrent", key: #"Session\InterfaceName"#, value: interface)
+            upsert(&lines, section: "BitTorrent", key: #"Session\Interface"#, value: interface)
+            upsert(&lines, section: "BitTorrent", key: #"Session\InterfaceName"#, value: interface)
         }
-        // No "are you sure you want to quit?" dialog, so the app can restart
-        // qBittorrent by itself when the port changes.
-        Self.upsert(&lines, section: "Preferences", key: #"General\ExitConfirm"#, value: "false")
-        do {
-            try lines.joined(separator: "\n").write(to: Self.fileURL, atomically: true, encoding: .utf8)
-            return true
-        } catch {
-            return false
+        // UPnP / NAT-PMP toward the home router is useless behind a VPN.
+        upsert(&lines, section: "Network", key: "PortForwardingEnabled", value: "false")
+        if silenceQuitPrompt {
+            upsert(&lines, section: "Preferences", key: #"General\ExitConfirm"#, value: "false")
         }
+        return lines.joined(separator: "\n")
     }
 
     /// Sets `key=value` in `[section]`, adding the section or the key if needed.
@@ -77,7 +103,7 @@ struct QBittorrentConfig: LocalClientConfig {
         var start: Int?
         var end = lines.count
         for (i, line) in lines.enumerated() {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard trimmed.hasPrefix("[") else { continue }
             if trimmed == header {
                 start = i
@@ -86,19 +112,21 @@ struct QBittorrentConfig: LocalClientConfig {
                 break
             }
         }
-        if start == nil {
-            if lines.last?.isEmpty == false { lines.append("") }
-            lines.append(header)
-            start = lines.count - 1
-            end = lines.count
+        guard let start else {
+            while let last = lines.last, last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                lines.removeLast()
+            }
+            if !lines.isEmpty { lines.append("") }
+            lines += [header, "\(key)=\(value)", ""]
+            return
         }
         let prefix = key + "="
-        if let index = lines[(start! + 1)..<end].firstIndex(where: { $0.hasPrefix(prefix) }) {
+        if let index = lines[(start + 1)..<end].firstIndex(where: { $0.hasPrefix(prefix) }) {
             lines[index] = prefix + value
             return
         }
         var insertAt = end
-        while insertAt - 1 > start!, lines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty {
+        while insertAt - 1 > start, lines[insertAt - 1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             insertAt -= 1
         }
         lines.insert(prefix + value, at: insertAt)
@@ -114,17 +142,43 @@ struct TransmissionPreferences: LocalClientConfig {
 
     private var domain: CFString { kind.bundleIdentifier as CFString }
 
-    func read() -> ClientSettings? {
-        CFPreferencesAppSynchronize(domain)
-        let value = CFPreferencesCopyAppValue("BindPort" as CFString, domain)
-        return ClientSettings(listenPort: (value as? NSNumber)?.intValue, networkInterface: nil)
+    private func value(_ key: String) -> CFPropertyList? {
+        CFPreferencesCopyAppValue(key as CFString, domain)
     }
 
-    func write(port: Int, interface: String?) -> Bool {
-        guard !isRunning else { return false }
-        CFPreferencesSetAppValue("BindPort" as CFString, NSNumber(value: port), domain)
-        CFPreferencesSetAppValue("RandomPort" as CFString, kCFBooleanFalse, domain)
-        CFPreferencesSetAppValue("NatTraversal" as CFString, kCFBooleanFalse, domain)
-        return CFPreferencesAppSynchronize(domain)
+    func read() -> ClientSettings? {
+        CFPreferencesAppSynchronize(domain)
+        return ClientSettings(listenPort: (value("BindPort") as? NSNumber)?.intValue, networkInterface: nil)
+    }
+
+    func write(port: Int, interface: String?, silenceQuitPrompt: Bool) -> WriteResult {
+        guard !isRunning else { return .failed }
+        CFPreferencesAppSynchronize(domain)
+        let wanted: [(String, NSNumber)] = [
+            ("BindPort", NSNumber(value: port)),
+            ("RandomPort", NSNumber(value: false)),
+            ("NatTraversal", NSNumber(value: false))
+        ]
+        let changes = wanted.filter { (value($0.0) as? NSNumber) != $0.1 }
+        guard !changes.isEmpty else { return .unchanged }
+        for (key, new) in changes {
+            CFPreferencesSetAppValue(key as CFString, new, domain)
+        }
+        return CFPreferencesAppSynchronize(domain) ? .written : .failed
+    }
+
+    /// Transmission asks before quitting while transfers are active (key
+    /// CheckQuit, read when quitting): turned off just for the restart.
+    func suspendQuitPrompt() -> (() -> Void)? {
+        let domain = self.domain
+        let key = "CheckQuit" as CFString
+        let previous = CFPreferencesCopyAppValue(key, domain)
+        if let previous = previous as? NSNumber, !previous.boolValue { return nil }
+        CFPreferencesSetAppValue(key, kCFBooleanFalse, domain)
+        CFPreferencesAppSynchronize(domain)
+        return {
+            CFPreferencesSetAppValue(key, previous, domain)
+            CFPreferencesAppSynchronize(domain)
+        }
     }
 }

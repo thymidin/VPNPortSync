@@ -1,18 +1,20 @@
 # VPN Port Sync
 
-A small macOS menu bar app that keeps the **listening port of qBittorrent or Transmission** in sync with the port your **VPN forwards** to you, and binds qBittorrent to the VPN interface so nothing leaks if the VPN drops.
+A small macOS menu bar app that keeps the **listening port of qBittorrent, Transmission or ReTransmission** in sync with the port your **VPN forwards** to you, and binds qBittorrent to the VPN interface so nothing leaks if the VPN drops.
 
 Many VPNs (Proton VPN among them) give you a new forwarded port every time you reconnect. Without updating qBittorrent, incoming connections fail and you seed poorly. VPN Port Sync does it for you, every 45 seconds.
 
 ## Features
 
-- Lives in the menu bar: status at a glance, current VPN port, qBittorrent port and interface
+- Lives in the menu bar: status at a glance, current VPN port, client port and interface
 - **Proton VPN** out of the box (NAT-PMP on `10.2.0.1`)
+- **Private Internet Access**, through its own app (no account details needed)
 - **Any NAT-PMP VPN** with a custom gateway
 - **Fixed-port VPNs** (AirVPN, Windscribe…): enter the port once
 - Works with **qBittorrent**, **Transmission** and **ReTransmission**, **without any Web UI** (optional Web UI / remote access for live changes)
 - Prepares qBittorrent while it is closed, so it starts with the right port and interface
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
+- Checks that the client really holds the port open on your Mac
 - Notifications when the port changes or the VPN drops
 - Open at login, log file in `~/Library/Logs/VPNPortSync.log`
 - Built-in updates from GitHub releases, automatic or on demand
@@ -33,9 +35,13 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 
 ## Set up your torrent client
 
-**Nothing to enable by default.** VPN Port Sync writes the port straight into the client's settings while it is closed (qBittorrent: `~/.config/qBittorrent/qBittorrent.ini`; Transmission and ReTransmission: their macOS preferences). If the VPN hands out a new port while the client is open, the app quits it cleanly, writes the new port and reopens it in the background. Transfers pause for a few seconds; this only happens when the VPN reconnects.
+**Nothing to enable by default.** VPN Port Sync writes the port straight into the client's settings while it is closed (qBittorrent: `~/.config/qBittorrent/qBittorrent.ini`; Transmission and ReTransmission: their macOS preferences). If the VPN hands out a new port while the client is open, it has to restart to use it. Choose what happens in the settings:
 
-For qBittorrent, the app also binds it to the VPN interface and turns off its "confirm on exit" dialog, so the restart is never blocked. In qBittorrent, **Preferences > Connection**, untick **Use UPnP / NAT-PMP port forwarding from my router**: with a VPN, the port to open is the VPN's.
+- **Restart it automatically** (default): the app quits the client cleanly, writes the new port and reopens it in the background. Transfers pause for a few seconds.
+- **Ask me first**: a notification with *Now* and *Later*. You can also restart it from the menu.
+- **Never restart it**: the app only tells you.
+
+For qBittorrent, the app also binds it to the VPN interface and turns off **Use UPnP / NAT-PMP port forwarding from my router** (with a VPN, the port to open is the VPN's). Unless you chose *Never restart it*, it also turns off qBittorrent's "confirm on exit" dialog. These changes are made while qBittorrent is closed, so the very first restart may still ask you to confirm. Transmission's own quit confirmation is only suspended during the restart.
 
 ### Optional: live changes without restarting
 
@@ -49,6 +55,7 @@ Choose **Connection: Web UI / remote access** in the settings, then:
 | VPN | In VPN Port Sync | On the VPN side |
 |---|---|---|
 | Proton VPN | Provider: *Proton VPN* | Connect to a P2P server and turn **Port forwarding** on (paid plans) |
+| Private Internet Access | Provider: *Private Internet Access* | Turn **port forwarding** on in its app, choose a region that supports it, reconnect |
 | Other NAT-PMP VPN | Provider: *Other VPN with NAT-PMP*, enter its gateway | Enable port forwarding |
 | AirVPN, Windscribe… | Provider: *Fixed port*, enter the port | Create the forwarded port in your account |
 
@@ -71,24 +78,26 @@ Updates are downloaded over HTTPS from this repository's releases and checked ag
 Every cycle, the app:
 
 1. finds the interface macOS uses to reach the VPN gateway (or the internet) and checks it is a tunnel (`utun`, `ipsec`, `wg`…);
-2. asks the gateway for a mapping with NAT-PMP (RFC 6886), which also keeps it alive, or uses your fixed port;
-3. reads qBittorrent's settings through its Web UI API and updates the listening port and network interface only if they differ.
+2. gets the forwarded port: a NAT-PMP mapping (RFC 6886), which also keeps it alive, the Private Internet Access app's `piactl` tool, or your fixed port;
+3. compares it with the client's settings and updates them only if they differ, as described above;
+4. checks with `lsof` that the client holds the port open on this Mac. This is a local check: it does not prove that the port is reachable from the internet.
+
+## Report a problem
+
+Choose **Copy Diagnostics** in the menu and paste the result in an issue. It holds your settings, the ports and the last lines of the log, without passwords or IP addresses.
 
 ## Build from source
 
 ```bash
 git clone https://github.com/thymidin/vpnportsync
 cd vpnportsync
+swift test                    # optional, needs Xcode
 bash scripts/bundle.sh        # needs Xcode command line tools
 open build/VPNPortSync.app
 ```
 
 Every push is built by GitHub Actions. Every `v*` tag publishes a release whose notes come from [CHANGELOG.md](CHANGELOG.md).
 
-## Roadmap
-
-- Private Internet Access port forwarding API
-
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with qBittorrent, Proton or Apple.
+MIT, see [LICENSE](LICENSE). Not affiliated with qBittorrent, Transmission, Proton, Private Internet Access or Apple.

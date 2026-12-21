@@ -1,10 +1,7 @@
 import Foundation
 import AppKit
 import CryptoKit
-import UserNotifications
 
-/// Self-updater based on GitHub releases: checks the latest release, downloads
-/// VPNPortSync.zip over HTTPS, verifies its SHA-256, swaps the app and relaunches.
 /// What the app does about new releases.
 enum UpdateMode: String, CaseIterable, Identifiable {
     case automatic   // download, install and restart by itself
@@ -22,12 +19,15 @@ enum UpdateMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Self-updater based on GitHub releases: checks the latest release, downloads
+/// VPNPortSync.zip over HTTPS, verifies its SHA-256, swaps the app and relaunches.
 @MainActor
 final class Updater: ObservableObject {
     static let repository = "thymidin/VPNPortSync"
     static let autoUpdateKey = "autoUpdate"      // before 0.5.0
     static let modeKey = "updateMode"
     static let notifiedVersionKey = "notifiedUpdateVersion"
+    static let failedVersionKey = "failedUpdateVersion"
     static let lastVersionKey = "lastRunVersion"
     static let shared = Updater()
 
@@ -67,6 +67,7 @@ final class Updater: ObservableObject {
     @Published private(set) var state: State = .idle
     private var latest: Release?
     private var timer: Timer?
+    private var lastBackgroundCheck = Date.distantPast
 
     var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
@@ -89,14 +90,29 @@ final class Updater: ObservableObject {
 
     private func start() {
         announceUpdateIfNeeded()
-        // Check shortly after launch, then once a day.
-        timer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.backgroundCheck() }
+        if mode != .manual, Setup.isDone { Notifier.shared.requestAuthorization() }
+        // Check shortly after launch, then once a day. Timers stop while the
+        // Mac sleeps, so look every hour and on wake whether a day has passed.
+        timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in await self?.dailyCheck() }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 30_000_000_000)  // network back
+                await self?.dailyCheck()
+            }
         }
         Task {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             await backgroundCheck()
         }
+    }
+
+    private func dailyCheck() async {
+        guard Date().timeIntervalSince(lastBackgroundCheck) > 23.5 * 3600 else { return }
+        await backgroundCheck()
     }
 
     /// After an update, tells the user which version is now running.
@@ -106,32 +122,30 @@ final class Updater: ObservableObject {
         defaults.set(currentVersion, forKey: Self.lastVersionKey)
         guard let previous, previous != currentVersion,
               Self.isNewer(currentVersion, than: previous) else { return }
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "VPN Port Sync updated")
-        content.body = String(localized: "Version \(currentVersion) is installed.")
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: "updated", content: content, trigger: nil))
+        Notifier.shared.send(String(localized: "VPN Port Sync updated"),
+                             String(localized: "Version \(currentVersion) is installed."))
     }
 
     // MARK: - Checking
 
     /// Scheduled check, depending on the update mode.
     func backgroundCheck() async {
-        guard mode != .manual else { return }
-        guard await check(), case .available(let version) = state else { return }
+        // Not during the first setup: an update would restart the app.
+        guard mode != .manual, Setup.isDone else { return }
+        guard await check() else { return }  // offline: try again in an hour
+        lastBackgroundCheck = Date()
+        guard case .available(let version) = state else { return }
         switch mode {
         case .automatic:
-            await install()
+            await install(silently: true)
         case .notify:
             // One notification per new version.
             let defaults = UserDefaults.standard
             guard defaults.string(forKey: Self.notifiedVersionKey) != version else { return }
             defaults.set(version, forKey: Self.notifiedVersionKey)
-            let content = UNMutableNotificationContent()
-            content.title = String(localized: "VPN Port Sync \(version) is available")
-            content.body = String(localized: "Open the menu and choose Install Update.")
-            try? await UNUserNotificationCenter.current().add(
-                UNNotificationRequest(identifier: "update-\(version)", content: content, trigger: nil))
+            Notifier.shared.send(String(localized: "VPN Port Sync \(version) is available"),
+                                 String(localized: "Open the menu and choose Install Update."),
+                                 identifier: "update-\(version)")
         case .manual:
             break
         }
@@ -196,7 +210,7 @@ final class Updater: ObservableObject {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String,
               let assets = json["assets"] as? [[String: Any]] else {
-            throw Failure.network("invalid response")
+            throw Failure.network(String(localized: "invalid response"))
         }
         func asset(_ name: String) -> URL? {
             assets.first { $0["name"] as? String == name }
@@ -225,14 +239,25 @@ final class Updater: ObservableObject {
 
     // MARK: - Installing
 
-    func install() async {
+    /// `silently`: started by the app itself, so a failure is only notified, once per version.
+    func install(silently: Bool = false) async {
         guard let release = latest else { return }
+        if case .installing = state { return }
         state = .installing(release.version)
         do {
             let newApp = try await download(release)
+            // The app must not quit while the torrent client is closed for a restart.
+            await SyncEngine.shared.waitForClientRestart()
             try relaunch(replacingWith: newApp)
         } catch {
             state = .failed(error.localizedDescription)
+            if silently {
+                let defaults = UserDefaults.standard
+                guard defaults.string(forKey: Self.failedVersionKey) != release.version else { return }
+                defaults.set(release.version, forKey: Self.failedVersionKey)
+                Notifier.shared.send(String(localized: "Update failed"), error.localizedDescription)
+                return
+            }
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.alertStyle = .warning

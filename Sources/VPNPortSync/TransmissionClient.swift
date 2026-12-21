@@ -3,25 +3,31 @@ import Foundation
 /// Talks to Transmission through its RPC interface
 /// (Transmission > Settings > Remote > Enable remote access).
 final class TransmissionClient: TorrentClient {
-    enum Failure: LocalizedError {
+    enum Reason {
         case unreachable(String)
         case unauthorized
         case http(Int)
         case rpc(String)
         case badResponse
+    }
+
+    /// Carries the client's name: ReTransmission uses the same interface.
+    struct Failure: LocalizedError {
+        let name: String
+        let reason: Reason
 
         var errorDescription: String? {
-            switch self {
-            case .unreachable(let m): return String(localized: "Transmission unreachable (\(m))")
-            case .unauthorized: return String(localized: "Transmission refused access: check the remote access username and password")
-            case .http(let c): return String(localized: "Transmission answered HTTP \(c)")
-            case .rpc(let m): return String(localized: "Transmission error: \(m)")
-            case .badResponse: return String(localized: "Unexpected answer from Transmission")
+            switch reason {
+            case .unreachable(let m): return String(localized: "\(name) unreachable (\(m))")
+            case .unauthorized: return String(localized: "\(name) refused access: check the remote access username and password")
+            case .http(let c): return String(localized: "\(name) answered HTTP \(c)")
+            case .rpc(let m): return String(localized: "\(name) error: \(m)")
+            case .badResponse: return String(localized: "Unexpected answer from \(name)")
             }
         }
     }
 
-    let name = "Transmission"
+    let name: String
     let canBindInterface = false
 
     private let rpcURL: URL
@@ -30,7 +36,8 @@ final class TransmissionClient: TorrentClient {
     private let session: URLSession
     private var sessionID = ""
 
-    init(baseURL: URL, username: String, password: String) {
+    init(name: String, baseURL: URL, username: String, password: String) {
+        self.name = name
         rpcURL = baseURL.path.hasSuffix("/rpc") ? baseURL : baseURL.appendingPathComponent("transmission/rpc")
         self.username = username
         self.password = password
@@ -69,29 +76,29 @@ final class TransmissionClient: TorrentClient {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw Failure.unreachable(error.localizedDescription)
+            throw Failure(name: name, reason: .unreachable(error.localizedDescription))
         }
-        guard let http = response as? HTTPURLResponse else { throw Failure.badResponse }
+        guard let http = response as? HTTPURLResponse else { throw Failure(name: name, reason: .badResponse) }
 
         switch http.statusCode {
         case 200:
             guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw Failure.badResponse
+                throw Failure(name: name, reason: .badResponse)
             }
             let result = object["result"] as? String ?? ""
-            guard result == "success" else { throw Failure.rpc(result) }
+            guard result == "success" else { throw Failure(name: name, reason: .rpc(result)) }
             return object["arguments"] as? [String: Any] ?? [:]
         case 409:
             // Transmission's CSRF protection: retry with the session id it hands out.
             guard !retried, let id = http.value(forHTTPHeaderField: "X-Transmission-Session-Id") else {
-                throw Failure.badResponse
+                throw Failure(name: name, reason: .badResponse)
             }
             sessionID = id
             return try await call(method, arguments: arguments, retried: true)
         case 401, 403:
-            throw Failure.unauthorized
+            throw Failure(name: name, reason: .unauthorized)
         default:
-            throw Failure.http(http.statusCode)
+            throw Failure(name: name, reason: .http(http.statusCode))
         }
     }
 }

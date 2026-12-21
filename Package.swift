@@ -8,6 +8,11 @@ let package = Package(
         .executableTarget(
             name: "VPNPortSync",
             path: "Sources/VPNPortSync"
+        ),
+        .testTarget(
+            name: "VPNPortSyncTests",
+            dependencies: ["VPNPortSync"],
+            path: "Tests/VPNPortSyncTests"
         )
     ]
 )
