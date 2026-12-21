@@ -110,7 +110,7 @@ final class ParsingTests: XCTestCase {
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
         let port: Int = withUnsafeMutablePointer(to: &address) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { raw in
-                guard bind(fd, raw, length) == 0, listen(fd, 1) == 0,
+                guard Darwin.bind(fd, raw, length) == 0, Darwin.listen(fd, 1) == 0,
                       getsockname(fd, raw, &length) == 0 else { return 0 }
                 return 1
             }
