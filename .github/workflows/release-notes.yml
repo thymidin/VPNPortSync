@@ -18,21 +18,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
-            version="${tag#v}"
-            awk -v v="$version" '
-              $0 ~ "^## \\[" v "\\]" { found=1; next }
-              found && /^## \[/ { exit }
-              found { print }
-            ' CHANGELOG.md > notes.md
-            if [ ! -s notes.md ]; then
-              echo "::warning::No CHANGELOG.md section for $tag, left unchanged"
+            if ! bash scripts/release-notes.sh "${tag#v}" > notes.md; then
+              echo "::warning::$tag left unchanged"
               continue
             fi
-            cat >> notes.md <<'NOTES'
-
-          ### Install
-          Universal app (Intel and Apple Silicon), macOS 13 or later. Unzip and move **VPNPortSync** to Applications. The app is not notarized by Apple: open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/VPNPortSync.app`).
-          NOTES
             gh release edit "$tag" --notes-file notes.md
             echo "Updated $tag"
           done

@@ -96,7 +96,7 @@ bash scripts/bundle.sh        # needs Xcode command line tools
 open build/VPNPortSync.app
 ```
 
-Every push is built by GitHub Actions. Every `v*` tag publishes a release whose notes come from [CHANGELOG.md](CHANGELOG.md).
+Every push to `main` is tested and built by GitHub Actions. To release, add a version to [CHANGELOG.md](CHANGELOG.md), then run the **Publish** workflow from the Actions tab: it releases that same build, with the changelog as notes.
 
 ## License
 
