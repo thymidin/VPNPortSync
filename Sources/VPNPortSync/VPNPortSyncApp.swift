@@ -114,6 +114,7 @@ struct MenuContent: View {
         }
         Button("Quit VPN Port Sync") {
             // Never leave the torrent client closed halfway through a restart.
+            SettingsModel.shared.offerToSave()
             Task {
                 await engine.waitForClientRestart()
                 NSApp.terminate(nil)

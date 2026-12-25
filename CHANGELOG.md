@@ -2,6 +2,12 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.7.1] - 2026-12-25
+
+### Changed
+- The settings window has a bar at the bottom that never scrolls away. It shows whether your changes are saved, with Save and Sync and Revert buttons.
+- If you close the settings or quit with unsaved changes, the app offers to save them.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

@@ -56,7 +56,6 @@
 "Check every %lld s" = "Vérifier toutes les %lld s";
 "Notifications" = "Notifications";
 "Open at login" = "Ouvrir à l’ouverture de session";
-"Saved" = "Enregistré";
 "Save and Sync" = "Enregistrer et synchroniser";
 "Could not change login item: %@" = "Impossible de modifier l’ouverture à la session : %@";
 
@@ -173,3 +172,11 @@
 "Port %lld is not reachable from the internet" = "Le port %lld n’est pas joignable depuis Internet";
 "If %@ has just started, wait a minute and test again. Otherwise reconnect the VPN, and check that port forwarding is on." = "Si %@ vient de démarrer, attendez une minute et relancez le test. Sinon, reconnectez le VPN et vérifiez que la redirection de port est activée.";
 "The test service (ifconfig.co) didn’t answer. This says nothing about your port: try again later." = "Le service de test (ifconfig.co) n’a pas répondu. Cela ne dit rien sur votre port : réessayez plus tard.";
+
+/* 0.7.1 — save bar */
+"Changes not saved" = "Modifications non enregistrées";
+"Settings saved" = "Réglages enregistrés";
+"Revert" = "Annuler";
+"Save your changes?" = "Enregistrer les modifications ?";
+"The settings were changed but not saved. Without saving, VPN Port Sync keeps the old ones." = "Les réglages ont été modifiés mais pas enregistrés. Si vous ne les enregistrez pas, VPN Port Sync gardera les anciens.";
+"Don’t Save" = "Ne pas enregistrer";
