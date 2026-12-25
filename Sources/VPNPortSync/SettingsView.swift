@@ -182,7 +182,7 @@ struct SettingsView: View {
             Section("General") {
                 Stepper("Check every \(shownInterval) s",
                         value: Binding(get: { shownInterval }, set: { model.draft.interval = $0 }),
-                        in: 15...draft.provider.maximumInterval, step: 15)
+                        in: 15...model.draft.provider.maximumInterval, step: 15)
                 if model.draft.provider.usesNATPMP {
                     caption("45 s at most with this VPN: it closes the port after 60 s without a renewal.")
                 }
