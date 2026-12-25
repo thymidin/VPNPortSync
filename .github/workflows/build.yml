@@ -17,7 +17,7 @@ jobs:
     # Keep macOS 26 or later: with an older SDK the app loses the Tahoe look.
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tests
         run: swift test
@@ -25,7 +25,7 @@ jobs:
       - name: Build universal app
         run: bash scripts/bundle.sh "$(bash scripts/release-notes.sh)"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: VPNPortSync
           if-no-files-found: error
