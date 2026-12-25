@@ -93,6 +93,15 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(PIA.parse("0"), .unknown)
     }
 
+    func testPortTestAnswer() {
+        let yes = #"{ "ip": "192.0.2.1", "port": 41756, "reachable": true, "status": "open" }"#
+        let no = #"{ "ip": "192.0.2.1", "port": 41756, "reachable": false, "status": "refused" }"#
+        XCTAssertEqual(PortTest.parse(yes, port: 41756), .reachable)
+        XCTAssertEqual(PortTest.parse(no, port: 41756), .unreachable("refused"))
+        XCTAssertEqual(PortTest.parse(yes, port: 5000), .noAnswer)
+        XCTAssertEqual(PortTest.parse("<html>Too many requests</html>", port: 41756), .noAnswer)
+    }
+
     func testListener() {
         XCTAssertTrue(NetworkInfo.hasListener(lsofOutput: "p12\nf30\nn10.2.0.2:41756\n", port: 41756))
         XCTAssertTrue(NetworkInfo.hasListener(lsofOutput: "p12\nf30\nn*:41756\n", port: 41756))

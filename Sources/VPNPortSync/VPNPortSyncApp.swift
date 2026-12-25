@@ -60,6 +60,11 @@ struct MenuContent: View {
         if let listening = engine.isListening {
             Text(listening ? LocalizedStringKey("Port open on this Mac: yes") : LocalizedStringKey("Port open on this Mac: no"))
         }
+        if let test = engine.internetTest, test.port == engine.vpnPort {
+            Text(test.reachable
+                 ? LocalizedStringKey("Reachable from the internet: yes (\(timeText(test.date)))")
+                 : LocalizedStringKey("Reachable from the internet: no (\(timeText(test.date)))"))
+        }
         Text("Interface: \(engine.interface ?? "—")")
         Text("Last sync: \(lastSyncText)")
         Divider()
@@ -71,6 +76,10 @@ struct MenuContent: View {
         }
         Button("Sync Now") { Task { await engine.syncNow() } }
             .keyboardShortcut("r")
+        Button(engine.isTestingPort ? LocalizedStringKey("Testing…") : LocalizedStringKey("Test from the Internet")) {
+            Task { await engine.testFromInternet() }
+        }
+        .disabled(engine.vpnPort == nil || engine.isPaused || engine.isTestingPort)
         Button("Copy VPN Port") {
             if let port = engine.vpnPort {
                 NSPasteboard.general.clearContents()
@@ -111,6 +120,10 @@ struct MenuContent: View {
             }
         }
             .keyboardShortcut("q")
+    }
+
+    private func timeText(_ date: Date) -> String {
+        DateFormatter.localizedString(from: date, dateStyle: .none, timeStyle: .short)
     }
 
     private var lastSyncText: String {

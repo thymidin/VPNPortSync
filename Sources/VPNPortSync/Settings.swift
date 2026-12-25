@@ -157,6 +157,12 @@ struct AppSettings: Equatable {
     var clientURL: String { client == .qbittorrent ? qbURL : trURL }
     var clientUser: String { client == .qbittorrent ? qbUser : trUser }
 
+    /// True when the client is controlled on another machine.
+    var usesRemoteClient: Bool {
+        controlMode == .webUI
+            && !["127.0.0.1", "localhost", "::1", "[::1]"].contains(URL(string: clientURL)?.host ?? "")
+    }
+
     /// Gateway used for NAT-PMP, or nil for the other providers.
     var natpmpGateway: String? {
         switch provider {

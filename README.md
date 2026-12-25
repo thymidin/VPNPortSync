@@ -15,6 +15,7 @@ Many VPNs (Proton VPN among them) give you a new forwarded port every time you r
 - Prepares qBittorrent while it is closed, so it starts with the right port and interface
 - Binds qBittorrent to the VPN interface (`utunX`) automatically, or to a name you choose
 - Checks that the client really holds the port open on your Mac
+- **Test from the Internet**: one click to know whether other people can reach you
 - Notifications when the port changes or the VPN drops
 - Open at login, log file in `~/Library/Logs/VPNPortSync.log`
 - Built-in updates from GitHub releases, automatic or on demand
@@ -81,6 +82,8 @@ Every cycle, the app:
 2. gets the forwarded port: a NAT-PMP mapping (RFC 6886), which also keeps it alive, the Private Internet Access app's `piactl` tool, or your fixed port;
 3. compares it with the client's settings and updates them only if they differ, as described above;
 4. checks with `lsof` that the client holds the port open on this Mac. This is a local check: it does not prove that the port is reachable from the internet.
+
+To know that, choose **Test from the Internet** in the menu while your client is open. The app asks [ifconfig.co](https://ifconfig.co) (free and [open source](https://github.com/mpolden/echoip)) to connect to your port. The service sees your VPN's address and the port, nothing else. The test only runs when you click, and only through the VPN.
 
 ## Report a problem
 

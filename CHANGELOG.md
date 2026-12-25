@@ -2,6 +2,12 @@
 
 All notable changes to VPN Port Sync. Each release's notes on GitHub are taken from this file.
 
+## [0.7.0] - 2026-12-25
+
+### Added
+- Test from the Internet, in the menu: checks whether other people can reach your port. The test uses ifconfig.co, only when you click and only through the VPN. The service sees your VPN's address and the port.
+- If the torrent client is closed or still uses an old port, the test says so instead of reporting a failure.
+
 ## [0.6.1] - 2026-12-21
 
 ### Fixed

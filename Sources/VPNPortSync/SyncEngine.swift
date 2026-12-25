@@ -52,6 +52,15 @@ final class SyncEngine: ObservableObject {
     /// The app must not quit meanwhile, or the client would stay closed.
     @Published private(set) var isRestartingClient = false
 
+    /// Last test from the internet, started by the user.
+    struct InternetTest: Equatable {
+        let port: Int
+        let reachable: Bool
+        let date: Date
+    }
+    @Published var internetTest: InternetTest?
+    @Published var isTestingPort = false
+
     private var started = false
     private var timer: Timer?
     private var client: TorrentClient?
@@ -562,7 +571,7 @@ final class SyncEngine: ObservableObject {
             clientPort = target.port
             lastSync = Date()
             // The client may run on another machine: only check a local one.
-            if ["127.0.0.1", "localhost", "::1", "[::1]"].contains(URL(string: settings.clientURL)?.host ?? "") {
+            if !settings.usesRemoteClient {
                 await reportRunningClient(local, port: target.port, vpnInterface: vpnInterface)
             } else {
                 isListening = nil
@@ -636,6 +645,7 @@ final class SyncEngine: ObservableObject {
         Connection: \(s.controlMode.rawValue), restart: \(s.restartPolicy.rawValue)
         Interface: \(interface ?? "none"), binding: \(s.interfaceMode.rawValue)
         VPN port: \(text(vpnPort)), client port: \(text(clientPort)), listening: \(isListening.map { String($0) } ?? "unknown")
+        Internet test: \(internetTest.map { "port \($0.port), reachable: \($0.reachable)" } ?? "none")
         Status: \(status.summary)
         Updates: \(Updater.shared.mode.rawValue)
 

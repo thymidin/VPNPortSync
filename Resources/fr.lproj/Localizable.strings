@@ -157,3 +157,19 @@
 "Change" = "Modifier";
 "Done" = "Terminé";
 "Start" = "Démarrer";
+
+/* 0.7.0 — test from the internet */
+"Test from the Internet" = "Tester depuis Internet";
+"Testing…" = "Test en cours…";
+"Port test" = "Test du port";
+"Reachable from the internet: yes (%@)" = "Joignable depuis Internet : oui (%@)";
+"Reachable from the internet: no (%@)" = "Joignable depuis Internet : non (%@)";
+"Open %@ first: the port only answers while it is running." = "Ouvrez d’abord %@ : le port ne répond que lorsqu’il est lancé.";
+"%@ still uses port %lld: restart it, then test again." = "%1$@ utilise encore le port %2$lld : redémarrez-le, puis relancez le test.";
+"Your internet traffic doesn’t go through the VPN, so the port can’t be tested." = "Votre trafic Internet ne passe pas par le VPN : le port ne peut pas être testé.";
+"The VPN’s port changed during the test: try again." = "Le port du VPN a changé pendant le test : réessayez.";
+"Port %lld is reachable from the internet" = "Le port %lld est joignable depuis Internet";
+"Other people can connect to %@." = "Les autres peuvent se connecter à %@.";
+"Port %lld is not reachable from the internet" = "Le port %lld n’est pas joignable depuis Internet";
+"If %@ has just started, wait a minute and test again. Otherwise reconnect the VPN, and check that port forwarding is on." = "Si %@ vient de démarrer, attendez une minute et relancez le test. Sinon, reconnectez le VPN et vérifiez que la redirection de port est activée.";
+"The test service (ifconfig.co) didn’t answer. This says nothing about your port: try again later." = "Le service de test (ifconfig.co) n’a pas répondu. Cela ne dit rien sur votre port : réessayez plus tard.";
